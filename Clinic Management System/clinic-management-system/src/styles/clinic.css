@@ -1,0 +1,277 @@
+/* Clinician & admin portal styles (from CLINICIAN AND ADMIN PORTAL.html), scoped under .clinic-app */
+
+.clinic-app {
+  --navy: #243b53;
+  --blue: #3478c5;
+  --light: #f4f6f9;
+  --text: #252525;
+  --muted: #777;
+  --green: #21864a;
+  --red: #dc4545;
+  --border: #e5e8ee;
+  background: var(--light);
+  color: var(--text);
+  padding: 24px;
+  min-height: 100vh;
+}
+.clinic-app,
+.clinic-app * { margin: 0; padding: 0; font-family: Arial, sans-serif; }
+
+/* ---------- layout ---------- */
+.clinic-app .container { max-width: 1500px; margin: auto; }
+.clinic-app .clinic-header { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 18px; animation: contentEnter .55s ease both; }
+.clinic-app .clinic-header h1 { font-size: 23px; color: var(--navy); }
+.clinic-app .clinic-header p { color: var(--muted); font-size: 13px; margin-top: 5px; }
+.clinic-app .header-actions { display: flex; align-items: center; gap: 12px; }
+.clinic-app .header-tag { font-size: 11px; font-weight: bold; letter-spacing: 1px; color: var(--navy); background: #e8eef5; padding: 9px 12px; border-radius: 6px; transition: background .2s ease, transform .2s ease; }
+.clinic-app .header-tag:hover { background: #dce8f5; transform: translateY(-2px); }
+.clinic-app .logout-btn { background: #fff; color: #b42318; border: 1px solid #f2caca; padding: 10px 15px; font-size: 12px; }
+.clinic-app .logout-btn:hover { background: #fff1f1; }
+
+.clinic-app .view-nav { display: flex; flex-wrap: wrap; gap: 9px; margin: 0 0 18px; padding: 7px; background: #e9edf3; border-radius: 10px; width: 100%; }
+.clinic-app .view-btn { background: transparent; color: #526173; padding: 11px 17px; border-radius: 7px; font-size: 12px; white-space: nowrap; }
+.clinic-app .view-btn.active { background: #fff; color: var(--navy); box-shadow: 0 2px 7px #1d344515; }
+.clinic-app .view { animation: contentEnter .25s ease both; }
+
+/* ---------- buttons & form controls ---------- */
+.clinic-app button { border: 0; padding: 10px 14px; border-radius: 6px; cursor: pointer; font-size: 11px; font-weight: bold; transition: transform .18s ease, filter .18s ease, box-shadow .18s ease; }
+.clinic-app button:hover { transform: translateY(-2px); filter: brightness(1.06); box-shadow: 0 4px 10px rgba(0, 0, 0, .12); }
+.clinic-app button:active { transform: translateY(0) scale(.98); }
+.clinic-app button:disabled { opacity: .4; cursor: not-allowed; transform: none; box-shadow: none; }
+.clinic-app button:focus,
+.clinic-app input:focus,
+.clinic-app select:focus { outline: 2px solid #9bc5f4; outline-offset: 1px; }
+.clinic-app .approve { background: var(--green); color: #fff; }
+.clinic-app .decline { background: var(--red); color: #fff; }
+.clinic-app .neutral { background: #e9edf3; color: #333; }
+.clinic-app .actions { display: flex; gap: 9px; flex-wrap: wrap; margin-top: 16px; }
+
+/* ---------- dashboard ---------- */
+.clinic-app .dashboard { display: grid; grid-template-columns: 230px 280px minmax(0, 1fr); gap: 14px; align-items: start; }
+.clinic-app .panel { background: #fff; border-radius: 10px; padding: 16px; box-shadow: 0 2px 8px rgba(0, 0, 0, .045); min-width: 0; animation: panelEnter .55s ease both; transition: box-shadow .25s ease, transform .25s ease; }
+.clinic-app .panel:hover { box-shadow: 0 8px 22px rgba(30, 55, 80, .075); }
+.clinic-app .dashboard > .panel:nth-child(1) { animation-delay: .06s; }
+.clinic-app .dashboard > .panel:nth-child(2) { animation-delay: .13s; }
+.clinic-app .right-content > .panel:nth-child(1) { animation-delay: .2s; }
+.clinic-app .right-content > .panel:nth-child(2) { animation-delay: .27s; }
+.clinic-app .panel-title { font-size: 13px; font-weight: bold; letter-spacing: 1px; padding-bottom: 14px; border-bottom: 1px solid #eee; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; }
+.clinic-app .count { font-size: 11px; color: var(--muted); letter-spacing: 0; }
+.clinic-app .student-card { border: 1px solid var(--border); border-radius: 8px; padding: 13px; margin-bottom: 10px; cursor: pointer; transition: .18s; animation: cardEnter .28s ease both; transform-origin: left center; }
+.clinic-app .student-card:hover,
+.clinic-app .student-card.active { border-color: var(--blue); background: #f1f7ff; }
+.clinic-app .student-card:hover { transform: translateX(3px); box-shadow: 0 4px 12px rgba(40, 90, 145, .08); }
+.clinic-app .student-card.active { animation: softPulse 1.8s ease-in-out infinite; }
+.clinic-app .student-card h3 { font-size: 13px; margin-bottom: 5px; }
+.clinic-app .student-card p { font-size: 11px; color: var(--muted); }
+.clinic-app .status { display: inline-block; font-size: 10px; padding: 5px 8px; border-radius: 20px; margin-top: 9px; background: #fff2d9; color: #986000; }
+.clinic-app .status.confirmed { background: #e3f6e9; color: #24834a; }
+.clinic-app .right-content { display: flex; flex-direction: column; gap: 14px; min-width: 0; align-self: start; width: 100%; }
+.clinic-app .section-content { padding: 5px; min-width: 0; animation: contentEnter .28s ease both; }
+.clinic-app .info-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 17px 22px; }
+.clinic-app .info-item label { display: block; color: #888; font-size: 10px; letter-spacing: .5px; margin-bottom: 6px; }
+.clinic-app .info-item p { font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+.clinic-app .concern { margin-top: 18px; padding: 14px; background: #f7f8fa; border-radius: 8px; transition: background .2s ease, transform .2s ease; }
+.clinic-app .concern:hover { background: #f1f4f8; transform: translateY(-1px); }
+.clinic-app .concern h4 { font-size: 12px; margin-bottom: 7px; }
+.clinic-app .concern p { font-size: 12px; line-height: 1.6; color: #555; white-space: pre-wrap; }
+.clinic-app .queue-details { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; margin-top: 12px; }
+.clinic-app .queue-details label { display: block; font-size: 10px; color: #777; margin-bottom: 5px; }
+.clinic-app .queue-details input { width: 100%; padding: 9px; border: 1px solid #ddd; border-radius: 5px; font-size: 11px; }
+.clinic-app .history-heading { font-size: 12px; margin: 20px 0 10px; }
+.clinic-app .table-wrap { width: 100%; overflow-x: auto; border: 1px solid #edf0f3; border-radius: 7px; }
+.clinic-app .history-table { width: 100%; border-collapse: collapse; min-width: 570px; }
+.clinic-app .history-table th,
+.clinic-app .history-table td { text-align: left; padding: 11px 9px; font-size: 11px; border-bottom: 1px solid #eee; white-space: nowrap; }
+.clinic-app .history-table th { color: #687586; background: #f7f9fb; font-size: 10px; letter-spacing: .3px; }
+.clinic-app .history-table tr:last-child td { border-bottom: 0; }
+.clinic-app .history-table tbody tr { transition: background .18s ease; }
+.clinic-app .history-table tbody tr:hover { background: #f1f7ff; }
+.clinic-app .empty { color: #999; font-size: 12px; text-align: center; padding: 35px 10px; line-height: 1.5; }
+.clinic-app .notice { font-size: 10px; color: #777; margin-top: 10px; line-height: 1.5; }
+.clinic-app .dashboard-pagination { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.clinic-app .dashboard-page-info { font-size: 10px; color: var(--muted); }
+.clinic-app .dashboard-page-actions { display: flex; gap: 6px; }
+.clinic-app .dashboard-page-actions button { background: #edf1f6; color: #34445a; padding: 7px 9px; font-size: 10px; }
+
+/* Keep consultation details within the height of the request and queue columns. */
+@media (min-width: 851px) {
+  .clinic-app .dashboard { align-items: stretch; }
+  .clinic-app .dashboard > .panel { display: flex; flex-direction: column; }
+  .clinic-app .dashboard .dashboard-pagination { margin-top: auto; padding-top: 8px; }
+  .clinic-app .dashboard .right-content { contain: size; align-self: stretch; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior-y: contain; scrollbar-gutter: stable; }
+  .clinic-app .dashboard .right-content > .panel { flex: 0 0 auto; }
+}
+
+/* ---------- tables & filters (records, history, students, logs) ---------- */
+.clinic-app .records-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+.clinic-app .records-toolbar > .approve { white-space: nowrap; }
+.clinic-app .records-filters { display: flex; gap: 9px; flex-wrap: wrap; flex: 1; }
+.clinic-app .records-filters input,
+.clinic-app .records-filters select { border: 1px solid var(--border); border-radius: 7px; background: #fff; padding: 10px 12px; font-size: 12px; min-width: 150px; color: var(--text); }
+.clinic-app .records-filters input { flex: 1; min-width: 220px; }
+.clinic-app .records-filters .date-label input { flex: 0; min-width: 145px; width: 145px; }
+.clinic-app .date-label { display: flex; align-items: center; gap: 7px; font-size: 11px; color: #596577; white-space: nowrap; }
+.clinic-app .records-summary { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.clinic-app .records-table-wrap { width: 100%; overflow: auto; border: 1px solid var(--border); border-radius: 9px; background: #fff; }
+.clinic-app .records-table { width: 100%; border-collapse: collapse; min-width: 1120px; }
+.clinic-app .records-table th,
+.clinic-app .records-table td { padding: 13px 12px; text-align: left; border-bottom: 1px solid #edf0f3; font-size: 12px; white-space: nowrap; }
+.clinic-app .records-table th { position: sticky; top: 0; background: #f5f7fa; color: #586678; font-size: 10px; letter-spacing: .45px; z-index: 1; }
+.clinic-app .records-table tbody tr { transition: background .18s ease; }
+.clinic-app .records-table tbody tr:hover { background: #f5f8fc; }
+.clinic-app .records-table tbody tr:last-child td { border-bottom: 0; }
+.clinic-app .records-table td:nth-child(2) { font-weight: 650; color: #27384c; }
+.clinic-app .records-table button { padding: 7px 10px; }
+.clinic-app .pagination { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 15px; }
+.clinic-app .pagination p { font-size: 11px; color: var(--muted); }
+.clinic-app .page-actions { display: flex; gap: 7px; }
+.clinic-app .page-actions button { background: #edf1f6; color: #34445a; padding: 8px 12px; }
+
+.clinic-app .daily-log-list { display: grid; gap: 14px; }
+.clinic-app .log-day { border: 1px solid var(--border); border-radius: 9px; overflow: hidden; background: #fff; }
+.clinic-app .log-day-header { background: #edf3fa; padding: 13px 16px; display: flex; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--navy); font-weight: bold; }
+.clinic-app .log-day .records-table { min-width: 740px; }
+.clinic-app .census-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-top: 16px; }
+.clinic-app .census-card { background: #f4f7fb; border: 1px solid var(--border); padding: 15px; border-radius: 8px; }
+.clinic-app .census-card strong { display: block; font-size: 25px; color: var(--navy); margin-top: 8px; }
+.clinic-app .census-card span { font-size: 12px; color: #596577; }
+
+.clinic-app .lookup-grid { display: grid; grid-template-columns: minmax(220px, 1fr) minmax(0, 3fr); gap: 18px; margin-top: 18px; }
+.clinic-app .lookup-matches { max-height: 540px; overflow: auto; }
+.clinic-app .lookup-grid .student-card { display: block; width: 100%; text-align: left; background: #fff; margin: 4px 0; }
+
+/* ---------- dialogs ---------- */
+.clinic-app .clinic-dialog { margin: auto; width: min(650px, 94%); max-width: 650px; border: 0; border-radius: 12px; padding: 24px; box-shadow: 0 18px 65px #1d2b4066; color: var(--text); }
+.clinic-app .clinic-dialog.wide { max-width: 720px; width: calc(100% - 28px); }
+.clinic-app .clinic-dialog.medium { max-width: 600px; width: calc(100% - 28px); }
+.clinic-app .clinic-dialog.narrow { max-width: 440px; width: calc(100% - 28px); border-radius: 16px; padding: 28px; }
+.clinic-app .clinic-dialog::backdrop { background: rgba(19, 33, 49, .55); }
+.clinic-app .clinic-dialog h2 { font-size: 19px; color: var(--navy); margin-bottom: 8px; }
+.clinic-app .clinic-dialog.narrow h2 { font-size: 22px; margin-bottom: 10px; }
+.clinic-app .record-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; margin-top: 17px; }
+.clinic-app .record-form-grid label { display: flex; flex-direction: column; gap: 6px; font-size: 11px; font-weight: bold; color: #596577; }
+.clinic-app .record-form-grid input,
+.clinic-app .record-form-grid select { width: 100%; min-width: 0; padding: 10px; border: 1px solid var(--border); border-radius: 6px; background: #fff; color: #252525; font-size: 12px; }
+.clinic-app .record-form-grid input:disabled,
+.clinic-app .record-form-grid select:disabled { background: #f3f5f8; color: #596577; }
+.clinic-app .record-form-grid .form-wide { grid-column: 1 / -1; }
+.clinic-app .form-error { color: #b42318; font-size: 12px; margin-top: 10px; min-height: 14px; }
+
+/* ---------- login ---------- */
+.clinic-app.login-locked { padding: 0; background: linear-gradient(135deg, #eaf1fa, #f7f9fc); }
+.clinic-app .login-screen { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; }
+.clinic-app .login-panel { width: min(100%, 420px); background: #fff; border-radius: 16px; padding: 34px; box-shadow: 0 18px 50px rgba(29, 52, 69, .12); }
+.clinic-app .login-emblem { width: 50px; height: 50px; border-radius: 13px; background: #e8f2fe; color: #243b53; display: grid; place-items: center; font-size: 26px; margin-bottom: 18px; }
+.clinic-app .login-panel h1 { color: var(--navy); font-size: 24px; margin-bottom: 8px; }
+.clinic-app .login-panel p { font-size: 13px; color: #657384; line-height: 1.6; margin-bottom: 24px; }
+.clinic-app .login-panel label { display: block; color: #46586d; font-size: 12px; font-weight: bold; margin-bottom: 14px; }
+.clinic-app .login-panel input { display: block; width: 100%; padding: 12px; margin-top: 7px; border: 1px solid #d8e1eb; border-radius: 8px; font-size: 14px; }
+.clinic-app .login-panel button { width: 100%; background: var(--blue); color: #fff; padding: 13px; font-size: 13px; margin-top: 6px; }
+.clinic-app .login-panel .login-error { color: #b42318; min-height: 18px; font-size: 12px; margin-top: 10px; }
+.clinic-app .login-panel .login-hint { font-size: 11px; margin-top: 18px; margin-bottom: 0; }
+
+/* ---------- admin ---------- */
+.clinic-app .admin-workspace { max-width: 1200px; margin: auto; }
+.clinic-app .admin-workspace h2 { font-size: 19px; color: var(--navy); margin-bottom: 10px; }
+.clinic-app .admin-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 20px; }
+.clinic-app .admin-stat { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 20px; color: var(--navy); }
+.clinic-app .admin-stat small { display: block; color: #657384; margin-bottom: 10px; }
+.clinic-app .admin-stat strong { font-size: 30px; }
+.clinic-app .admin-layout { display: grid; grid-template-columns: 310px minmax(0, 1fr); gap: 16px; align-items: start; }
+.clinic-app .staff-field { display: block; font-size: 12px; font-weight: bold; color: #46586d; margin: 16px 0; }
+.clinic-app .staff-field input { display: block; width: 100%; padding: 12px; margin-top: 7px; border: 1px solid #d8e1eb; border-radius: 8px; font-size: 14px; }
+.clinic-app .staff-primary { background: var(--blue); color: #fff; padding: 12px 16px; font-size: 12px; }
+.clinic-app .staff-text { font-size: 13px; color: #657384; line-height: 1.6; }
+.clinic-app .staff-msg { font-size: 13px; line-height: 1.5; margin-top: 12px; color: var(--green); }
+.clinic-app .staff-msg.error { color: #b42318; }
+.clinic-app .staff-table { width: 100%; border-collapse: collapse; min-width: 520px; }
+.clinic-app .staff-table th,
+.clinic-app .staff-table td { text-align: left; padding: 15px 10px; border-bottom: 1px solid var(--border); font-size: 12px; }
+.clinic-app .staff-table th { color: #657384; background: #f5f7fa; }
+.clinic-app .staff-username { color: #657384; margin-top: 5px; }
+.clinic-app .staff-pill { display: inline-block; border-radius: 20px; padding: 6px 9px; background: #e3f6e9; color: #21864a; font-size: 11px; }
+.clinic-app .staff-pill.pending { background: #fff2d9; color: #986000; }
+.clinic-app .staff-warning { background: #fff4dc; padding: 12px; border-radius: 8px; color: #805400; margin: 14px 0; font-size: 12px; line-height: 1.6; }
+
+/* ---------- dental examination ---------- */
+.clinic-app .dental-exam { background: #f1f5f7; color: #203347; border-radius: 10px; overflow: hidden; }
+.clinic-app .dental-exam * { font-family: system-ui, sans-serif; }
+.clinic-app .dental-header { background: #fff; border-bottom: 1px solid #dce5ea; padding: 18px 4%; display: flex; align-items: center; justify-content: space-between; }
+.clinic-app .dental-header strong { font-size: 18px; }
+.clinic-app .dental-header small { color: #64748b; }
+.clinic-app .dental-main { max-width: 1300px; margin: auto; padding: 26px 24px; font-size: 14px; }
+.clinic-app .dental-main h1 { font-size: 28px; }
+.clinic-app .dental-main h2 { font-size: 17px; margin-bottom: 8px; }
+.clinic-app .dental-main p { color: #637487; margin: 6px 0 18px; }
+.clinic-app .dental-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(310px, 420px); gap: 18px; align-items: start; }
+.clinic-app .dental-panel { background: #fff; border: 1px solid #dce5ea; border-radius: 12px; padding: 20px; }
+.clinic-app .dental-sides { display: flex; justify-content: space-between; border-block: 1px dashed #ccd8df; margin: 12px 0; padding: 8px 0; color: #637487; font-size: 12px; }
+.clinic-app .dental-jaw-label { font-size: 11px; text-transform: uppercase; letter-spacing: 1.4px; color: #637487; text-align: center; margin: 18px 0 8px; }
+.clinic-app .jaw-chart { display: block; width: 100%; max-width: 470px; margin: auto; height: auto; }
+.clinic-app .jaw-tooth { fill: transparent; stroke: transparent; stroke-width: 2; cursor: pointer; }
+.clinic-app .jaw-tooth:hover,
+.clinic-app .jaw-tooth:focus-visible { stroke: var(--c); outline: none; fill: var(--c); fill-opacity: .18; }
+.clinic-app .jaw-tooth.active { fill: var(--c); fill-opacity: .65; stroke: var(--c); }
+.clinic-app .dental-legend { display: flex; gap: 15px; flex-wrap: wrap; margin-top: 20px; font-size: 12px; }
+.clinic-app .dental-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--c); margin-right: 5px; }
+.clinic-app .dental-exam button { font-size: 14px; font-weight: 600; border-radius: 7px; background: #087e83; color: #fff; padding: 10px 13px; }
+.clinic-app .dental-exam button:focus-visible,
+.clinic-app .dental-exam input:focus-visible { outline: 3px solid #16a6ad; outline-offset: 2px; }
+.clinic-app .dental-exam .dental-secondary { background: #edf3f5; color: #294553; }
+.clinic-app .dental-quick { display: flex; gap: 7px; }
+.clinic-app .dental-quick input { min-width: 0; width: 100%; font-size: 14px; padding: 12px; border: 1px solid #c5d3dd; border-radius: 7px; }
+.clinic-app .dental-message { min-height: 24px; font-size: 12px; color: #087e83; margin-top: 8px; }
+.clinic-app .dental-divider { border: 0; border-top: 1px solid #dce5ea; margin: 15px 0; }
+.clinic-app .dental-count { font-size: 26px; color: #087e83; display: block; margin: 9px 0; }
+.clinic-app .dental-chips { display: flex; flex-wrap: wrap; gap: 6px; min-height: 48px; color: #657689; }
+.clinic-app .dental-exam .dental-chip { background: color-mix(in srgb, var(--c) 12%, white); color: var(--c); border: 1px solid var(--c); }
+.clinic-app .dental-actions { display: grid; gap: 8px; margin-top: 20px; }
+.clinic-app .dental-footer { font-size: 12px; color: #64748b; margin-top: 20px; }
+
+/* ---------- animations ---------- */
+@keyframes panelEnter { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes cardEnter { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes contentEnter { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes softPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(52, 120, 197, 0); } 50% { box-shadow: 0 0 0 4px rgba(52, 120, 197, .1); } }
+
+/* ---------- responsive ---------- */
+@media (max-width: 1050px) {
+  .clinic-app { padding: 16px; }
+  .clinic-app .dashboard { grid-template-columns: 210px 250px minmax(0, 1fr); }
+}
+@media (max-width: 950px) {
+  .clinic-app .dental-layout { grid-template-columns: 1fr; }
+}
+@media (max-width: 850px) {
+  .clinic-app .dashboard { grid-template-columns: 1fr; }
+  .clinic-app .panel { min-height: 180px; }
+  .clinic-app .queue-details { grid-template-columns: 1fr; }
+}
+@media (max-width: 800px) {
+  .clinic-app .admin-layout { grid-template-columns: 1fr; }
+}
+@media (max-width: 700px) {
+  .clinic-app .lookup-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 520px) {
+  .clinic-app { padding: 10px; }
+  .clinic-app .clinic-header { align-items: flex-start; flex-direction: column; }
+  .clinic-app .header-actions { width: 100%; justify-content: flex-end; flex-wrap: wrap; }
+  .clinic-app .info-grid { grid-template-columns: 1fr 1fr; }
+  .clinic-app .panel { padding: 12px; }
+  .clinic-app .record-form-grid { grid-template-columns: 1fr; }
+  .clinic-app .record-form-grid .form-wide { grid-column: auto; }
+  .clinic-app .login-panel { padding: 24px; }
+}
+@media (max-width: 480px) {
+  .clinic-app .admin-grid { grid-template-columns: 1fr; }
+}
+
+/* ---------- print (used by the dental "Print chart" button) ---------- */
+@media print {
+  .clinic-app { background: #fff; padding: 0; }
+  .clinic-app .no-print { display: none !important; }
+  .clinic-app .dental-layout { display: block; }
+  .clinic-app .dental-panel { break-inside: avoid; margin-bottom: 12px; }
+  .clinic-app .jaw-chart { max-width: 350px; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}

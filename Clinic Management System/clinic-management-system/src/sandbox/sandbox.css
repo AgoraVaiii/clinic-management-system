@@ -1,0 +1,20 @@
+.sandbox { display: grid; grid-template-columns: 250px minmax(0, 1fr); min-height: 100vh; font-family: Arial, Helvetica, sans-serif; }
+.sandbox-sidebar { background: #1f2d3d; color: #dbe4ee; padding: 20px 16px; position: sticky; top: 0; height: 100vh; overflow: auto; }
+.sandbox-sidebar h1 { font-size: 17px; margin: 0 0 6px; color: #fff; }
+.sandbox-sidebar p { font-size: 12px; line-height: 1.5; margin: 0 0 14px; }
+.sandbox-sidebar a { color: #9cc7ff; }
+.sandbox-sidebar h2 { font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: #8ea0b4; margin: 18px 0 6px; }
+.sandbox-sidebar ul { list-style: none; margin: 0; padding: 0; }
+.sandbox-sidebar li a { display: block; padding: 6px 8px; border-radius: 6px; color: #dbe4ee; text-decoration: none; font-size: 13px; }
+.sandbox-sidebar li a:hover { background: #2c3f54; }
+.sandbox-sidebar li a.active { background: #3478c5; color: #fff; }
+.sandbox-reset { margin-top: 20px; width: 100%; border: 0; border-radius: 7px; padding: 10px; background: #b42318; color: #fff; font-weight: bold; cursor: pointer; }
+.sandbox-stage { background: #eef1f5; min-width: 0; }
+.sandbox-title { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; padding: 12px 20px; background: #fff; border-bottom: 1px solid #dfe5ec; font-size: 12px; color: #5c6b7c; }
+.sandbox-title code { font-size: 14px; color: #1f2d3d; font-weight: bold; }
+.sandbox-scope { min-height: calc(100vh - 45px); }
+.sandbox-intro { padding: 40px; color: #33445a; line-height: 1.6; }
+@media (max-width: 760px) {
+  .sandbox { grid-template-columns: 1fr; }
+  .sandbox-sidebar { position: static; height: auto; }
+}
