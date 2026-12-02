@@ -3,7 +3,10 @@ import Modal from '../../common/Modal';
 import { saveVisitMeta } from '../../../services/clinicService';
 
 import { SERVICE_TYPES, CASE_CATEGORIES } from '../../../constants/options';
-const KEYS = ['time', 'service', 'category', 'diagnosis', 'physician', 'assistance'];
+const KEYS = [
+  'time', 'service', 'category', 'diagnosis', 'physician', 'assistance',
+  'subjective', 'objective', 'treatmentManagement', 'nod', 'remarks',
+];
 
 function VisitMetaForm({ record, onClose }) {
   const [values, setValues] = useState(() => Object.fromEntries(KEYS.map((k) => [k, record[k] || ''])));
@@ -40,6 +43,11 @@ function VisitMetaForm({ record, onClose }) {
         <label>Diagnosis<input value={values.diagnosis} onChange={set('diagnosis')} /></label>
         <label>Assigned physician<input value={values.physician} onChange={set('physician')} /></label>
         <label>Assistance / notes<input value={values.assistance} onChange={set('assistance')} placeholder="e.g. wheelchair, outside clinic" /></label>
+        <label>Subjective complaints<textarea value={values.subjective} onChange={set('subjective')} maxLength={1000} /></label>
+        <label>Objective complaints<textarea value={values.objective} onChange={set('objective')} maxLength={1000} /></label>
+        <label>Treatment / Management<textarea value={values.treatmentManagement} onChange={set('treatmentManagement')} maxLength={1000} /></label>
+        <label>NOD<input value={values.nod} onChange={set('nod')} maxLength={120} /></label>
+        <label>Remarks<textarea value={values.remarks} onChange={set('remarks')} maxLength={1000} /></label>
       </div>
       <p className="form-error" role="alert">{error}</p>
       <div className="actions">
@@ -50,7 +58,7 @@ function VisitMetaForm({ record, onClose }) {
   );
 }
 
-/** Edit time, service, category, diagnosis, physician and notes of a visit. Props: open, record, onClose */
+/** Edit visit metadata and clinical notes. Props: open, record, onClose */
 export default function VisitMetaDialog({ open, record, onClose }) {
   return (
     <Modal open={open && !!record} onClose={onClose} labelledBy="visitMetaTitle">

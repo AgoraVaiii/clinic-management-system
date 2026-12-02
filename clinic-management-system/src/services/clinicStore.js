@@ -13,6 +13,7 @@
  */
 import { useSyncExternalStore } from 'react';
 import { seedRequests, seedRecords, additionalSeedRecords } from '../data/seedData';
+import { FDI_TO_LEGACY } from '../constants/dental';
 import { clone, toIso, normalizeCourse, demoDateAfter } from '../utils/format';
 
 export const STORAGE_KEY = 'clinic_demo_v2';
@@ -174,6 +175,21 @@ export function addAudit(data, action, info) {
 function prepare(data) {
   if (!Array.isArray(data.students)) data.students = [];
   if (!Array.isArray(data.dentalRecords)) data.dentalRecords = [];
+  data.dentalRecords.forEach((record) => {
+    if (record.numberingSystem === 'Chart 1–32') return;
+    if (record.numberingSystem === 'FDI') {
+      if (Array.isArray(record.odontogram)) {
+        record.odontogram = record.odontogram.map((number) => FDI_TO_LEGACY[number] || number);
+      }
+      if (Array.isArray(record.teeth)) {
+        record.teeth = record.teeth.map((tooth) => ({
+          ...tooth,
+          number: FDI_TO_LEGACY[tooth.number] || tooth.number,
+        }));
+      }
+    }
+    record.numberingSystem = 'Chart 1–32';
+  });
   addMissingSeedRecords(data);
   seedConsultationSamples(data);
   data.requests.forEach((request, index) => {

@@ -148,6 +148,25 @@ export async function saveStudent(entry, { isEdit }) {
   });
 }
 
+/** Deletes a patient and all clinic data linked to their student ID. */
+export async function deletePatientRecord(studentId) {
+  const id = String(studentId || '').trim();
+  if (!id) return fail('Select a patient before deleting a record.');
+
+  return commitChange((data) => {
+    if (!data.students.some((student) => student.studentId === id))
+      throw Error('Patient not found.');
+
+    data.students = data.students.filter((student) => student.studentId !== id);
+    for (const list of ['medicalRecords', 'dentalRecords', 'requests', 'queue', 'consultations']) {
+      data[list] = data[list].filter((record) => record.studentId !== id);
+    }
+
+    addAudit(data, 'STUDENT_DELETED', id);
+    rebuildStudentDirectory(data);
+  });
+}
+
 export async function saveProfile(studentId, profile) {
   return commitChange((data) => {
     const student = data.students.find((s) => s.studentId === studentId);
@@ -180,6 +199,7 @@ export async function saveDentalRecord(studentId, teeth, remarks = '') {
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false }),
       teeth: teeth.map((number) => ({ number })),
       odontogram: [...teeth],
+      numberingSystem: 'Chart 1–32',
       remarks: String(remarks || '').trim(),
     };
     data.dentalRecords.unshift(entry);
@@ -208,6 +228,39 @@ function knownCodes(data) {
 
 const text = (v) => String(v ?? '').trim();
 
+export function findExistingPatient(form) {
+  const state = getState();
+  const name = text(form.name).toLowerCase();
+  const type = form.visitorType;
+
+  const identifier = type === 'Student'
+    ? text(form.studentId)
+    : type === 'Faculty'
+      ? text(form.facultyId)
+      : '';
+
+  const recordLists = [
+    state.students,
+    state.medicalRecords,
+    state.requests,
+    state.queue,
+    state.consultations,
+  ];
+
+  return recordLists.some((rows) => rows.some((row) => {
+    if (text(row.name).toLowerCase() !== name) return false;
+    if (type === 'Guest') return true;
+
+    const rowId = type === 'Student'
+      ? text(row.studentId)
+      : type === 'Faculty'
+        ? (text(row.facultyId) || text(row.studentId).replace(/^FAC-/, ''))
+        : '';
+
+    return rowId.toLowerCase() === identifier.toLowerCase();
+  }));
+}
+
 /**
  * Saves a patient booking as a pending clinic request.
  * `form` holds the booking form values. Resolves to { ok, request } with the referral code.
@@ -220,6 +273,24 @@ export async function submitBooking(form) {
     return fail('Please complete all required information.');
   if (student && !/^\d{2}-\d{4}-\d{3}$/.test(text(form.studentId)))
     return fail('Student ID must use the 2-4-3 digit format (for example, 22-1312-451).');
+  if (typeof form.hasVisitedClinic !== 'boolean')
+    return fail('Please confirm whether you have visited the clinic before.');
+  if (!text(form.emergencyRelation))
+    return fail('Please provide the emergency contact relationship.');
+
+  const existingPatient = findExistingPatient(form);
+  if (form.hasVisitedClinic && !existingPatient)
+    return fail('No existing records found in the system.');
+  if (!form.hasVisitedClinic && existingPatient)
+    return fail(type === 'Guest'
+      ? 'Existing record found under this name.'
+      : 'Existing record found under this name and ID number.');
+  const firstVisitProfile = form.hasVisitedClinic ? {} : Object.fromEntries(
+    Object.entries(form.firstVisitProfile || {}).map(([key, value]) => [key, text(value)]),
+  );
+  const requiredFirstVisitFields = ['address', 'birthdate', 'age', 'status', 'sex', 'bloodType', 'immunization'];
+  if (!form.hasVisitedClinic && requiredFirstVisitFields.some((key) => !firstVisitProfile[key]))
+    return fail('Please complete all first-visit patient information.');
 
   let request;
   const result = commitChange((data) => {
@@ -244,6 +315,7 @@ export async function submitBooking(form) {
       serviceType: text(form.serviceType),
       concern: text(form.concern),
       details: text(form.details),
+      hasVisitedClinic: form.hasVisitedClinic,
       preConsultation: {
         ...Object.fromEntries(Object.entries(form).filter(([key]) =>
           key.startsWith('diagnosis') ||
@@ -256,10 +328,17 @@ export async function submitBooking(form) {
       submittedAt: new Date().toISOString(),
     };
     data.requests.push(request);
+    const visitProfile = {
+      ...firstVisitProfile,
+      ...(student ? { courseYear: `${text(form.course)} - ${text(form.year)}` } : {}),
+      emergencyName: text(form.emergencyName),
+      emergencyRelation: text(form.emergencyRelation),
+      emergencyNumber: text(form.emergencyMobile),
+    };
     if (student) {
       let patient = data.students.find((s) => s.studentId === request.studentId);
       if (patient) {
-        patient.profile = {
+        patient.profile = request.profile = {
           ...patient.profile,
           medicalHistory: Object.entries(request.preConsultation)
             .filter(([key, value]) => (key.startsWith('diagnosis') || key.startsWith('healthQuestion')) && value === 'Yes')
@@ -267,11 +346,13 @@ export async function submitBooking(form) {
           maintenanceMedications: Object.entries(request.preConsultation)
             .filter(([key]) => key === 'healthQuestion10' || key === 'healthQuestion9')
             .map(([, value]) => value).join('; '),
-          emergencyName: text(form.emergencyName),
-          emergencyRelation: '',
-          emergencyNumber: text(form.emergencyMobile),
+          ...visitProfile,
         };
+      } else if (Object.keys(firstVisitProfile).length) {
+        request.profile = visitProfile;
       }
+    } else if (Object.keys(firstVisitProfile).length) {
+      request.profile = visitProfile;
     }
     addAudit(data, 'BOOKING_SUBMITTED', reference);
     rebuildStudentDirectory(data);

@@ -78,6 +78,15 @@ export default function HealthInfoFields({ values, setField }) {
         <legend>11. In case of emergency, please contact</legend>
         <div className="grid">
           <div className="field"><label htmlFor="emergencyName">Name</label><input {...bind('emergencyName')} maxLength={120} required /></div>
+          <div className="field">
+            <label htmlFor="emergencyRelation">Relationship to patient *</label>
+            <select {...bind('emergencyRelation')} required>
+              <option value="">Select relationship</option>
+              {['Mother', 'Father', 'Sibling', 'Relative', 'Guardian', 'Other'].map((relation) => (
+                <option key={relation}>{relation}</option>
+              ))}
+            </select>
+          </div>
           <div className="field"><label htmlFor="emergencyAddress">Address</label><input {...bind('emergencyAddress')} maxLength={250} required /></div>
           <div className="field"><label htmlFor="emergencyLandline">Landline telephone</label><input {...bind('emergencyLandline')} maxLength={30} /></div>
           <div className="field"><label htmlFor="emergencyMobile">Mobile number</label><input {...bind('emergencyMobile')} maxLength={30} required /></div>

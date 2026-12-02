@@ -3,10 +3,8 @@ import jawImage from '../../../assets/dental-jaw.png';
 import { downloadFile } from '../../../utils/format';
 import { useClinicState } from '../../../services/clinicStore';
 import { saveDentalRecord } from '../../../services/clinicService';
-import { DENTAL_TEETH, DENTAL_TYPES } from '../../../constants/dental';
+import { DENTAL_TEETH, DENTAL_TYPES, dentalTypeForTooth } from '../../../constants/dental';
 import Modal from '../../common/Modal';
-
-const typeOf = (n) => DENTAL_TYPES[n % 10 <= 2 ? 0 : n % 10 === 3 ? 1 : n % 10 <= 5 ? 2 : 3];
 
 /** Interactive odontogram for marking teeth during an oral examination. */
 export default function DentalExamination() {
@@ -40,7 +38,7 @@ export default function DentalExamination() {
     e.preventDefault();
     const raw = entry.trim();
     const n = Number(raw);
-    if (!/^\d{1,2}$/.test(raw) || n < 1 || n > 32) {
+    if (!/^\d{1,2}$/.test(raw) || !DENTAL_TEETH.some((tooth) => tooth.n === n)) {
       setMessage('Enter a valid tooth number from 1 to 32.');
       return;
     }
@@ -59,7 +57,7 @@ export default function DentalExamination() {
   }
 
   function handleExport() {
-    const data = { numbering: 'Clinic 1–32', markedTeeth: sorted, remarks };
+    const data = { numbering: 'Chart 1–32', markedTeeth: sorted, remarks };
     downloadFile('dental-selection.json', JSON.stringify(data, null, 2), 'application/json');
   }
 
@@ -108,7 +106,7 @@ export default function DentalExamination() {
                   <ellipse
                     key={n}
                     className={`jaw-tooth ${selected.has(n) ? 'active' : ''}`}
-                    style={{ '--c': typeOf(n)[1] }}
+                    style={{ '--c': dentalTypeForTooth(n)[1] }}
                     cx={x} cy={y} rx={rx} ry={ry}
                     transform={`rotate(${r} ${x} ${y})`}
                     tabIndex={0}
@@ -151,8 +149,8 @@ export default function DentalExamination() {
             <h2>Marked teeth <span className="dental-count">({selected.size} of 32)</span></h2>
             <div className="dental-chips" aria-live="polite">
               {sorted.length
-                ? sorted.map((n) => (
-                  <button type="button" key={n} className="dental-chip" style={{ '--c': typeOf(n)[1] }} aria-label={`Unmark tooth ${n}`} onClick={() => setTooth(n, false)}>
+                ?                 sorted.map((n) => (
+                  <button type="button" key={n} className="dental-chip" style={{ '--c': dentalTypeForTooth(n)[1] }} aria-label={`Unmark tooth ${n}`} onClick={() => setTooth(n, false)}>
                     {n} ×
                   </button>
                 ))
@@ -168,7 +166,7 @@ export default function DentalExamination() {
             </div>
           </aside>
         </div>
-        <footer className="dental-footer no-print">Anatomical reference with clinic tooth numbering 1–32.</footer>
+        <footer className="dental-footer no-print">Numbered odontogram · Select a tooth on the image or enter its printed number.</footer>
       </div>
     </section>
   );

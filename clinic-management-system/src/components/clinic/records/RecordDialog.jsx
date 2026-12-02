@@ -4,7 +4,10 @@ import { completeConsultation, saveMedicalRecord } from '../../../services/clini
 import { todayIso, normalizeCourse } from '../../../utils/format';
 import { COURSE_OPTIONS, YEAR_LEVELS } from '../../../constants/options';
 
-const FIELDS = ['studentId', 'name', 'course', 'year', 'date', 'time', 'bp', 'pr', 'rr', 'temperature', 'height', 'weight', 'purpose'];
+const FIELDS = [
+  'studentId', 'name', 'course', 'year', 'date', 'time', 'bp', 'pr', 'rr', 'temperature', 'height', 'weight',
+  'purpose', 'subjective', 'objective', 'diagnosis', 'treatmentManagement', 'physician', 'nod', 'remarks',
+];
 
 function initialValues({ mode, record, appointment, prefill }) {
   const values = Object.fromEntries(FIELDS.map((k) => [k, '']));
@@ -72,6 +75,13 @@ function RecordForm({ mode, record, appointment, prefill, onClose, onSaved }) {
         <label>Height (cm) <input value={values.height} onChange={set('height')} maxLength={25} placeholder="170" /></label>
         <label>Weight (kg) <input value={values.weight} onChange={set('weight')} maxLength={25} placeholder="65" /></label>
         <label className="form-wide">Purpose / Concern <input value={values.purpose} onChange={set('purpose')} required maxLength={250} /></label>
+        <label>Subjective complaints <textarea value={values.subjective} onChange={set('subjective')} maxLength={1000} /></label>
+        <label>Objective complaints <textarea value={values.objective} onChange={set('objective')} maxLength={1000} /></label>
+        <label>Impression / Diagnosis <textarea value={values.diagnosis} onChange={set('diagnosis')} maxLength={1000} /></label>
+        <label>Treatment / Management <textarea value={values.treatmentManagement} onChange={set('treatmentManagement')} maxLength={1000} /></label>
+        <label>Doctor <input value={values.physician} onChange={set('physician')} maxLength={120} /></label>
+        <label>NOD <input value={values.nod} onChange={set('nod')} maxLength={120} /></label>
+        <label className="form-wide">Remarks <textarea value={values.remarks} onChange={set('remarks')} maxLength={1000} /></label>
       </div>
       <p className="form-error" role="alert">{error}</p>
       <div className="actions">

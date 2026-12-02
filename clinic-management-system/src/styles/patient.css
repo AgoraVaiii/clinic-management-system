@@ -109,6 +109,9 @@
 .patient-app .health-group { border: 1px solid #e1e8f0; border-radius: 12px; padding: 17px; margin: 14px 0; background: #fff; }
 .patient-app .health-group legend { font-size: 13px; font-weight: bold; color: #243b53; padding: 0 7px; }
 .patient-app .health-group .grid { margin-top: 10px; }
+.patient-app .first-visit-fields { margin: 14px 0 0; }
+.patient-app .first-visit-fields .hint { grid-column: 1 / -1; margin: 0; }
+.patient-app .clinic-visit-question > .confirm-line { margin: 0; }
 .patient-app .student-question-list { display: grid; gap: 8px; }
 .patient-app .student-question { display: grid; grid-template-columns: minmax(220px, 1fr) 110px minmax(150px, 220px); gap: 8px; align-items: center; border-bottom: 1px solid #edf1f5; padding: 7px 0; font-size: 12px; }
 .patient-app .student-question input,

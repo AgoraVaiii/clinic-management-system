@@ -56,6 +56,12 @@ export const EMPTY_BOOKING = {
   visitorType: 'Student',
   name: '', studentId: '', facultyId: '', guestRelation: '', department: '',
   course: '', year: '',
+  hasVisitedClinic: false,
+  emergencyRelation: '',
+  firstVisitProfile: {
+    address: '', birthdate: '', age: '', status: '', sex: '', bloodType: '',
+    immunization: '',
+  },
   faintingHistory: '', asthmaHistory: '', medicalConditions: '', maintenanceMedication: '', medicationDetails: '',
   hasFoodAllergy: '', hasMedicationAllergy: '', allergyDetails: '', menstruationAge: '', menstrualPain: '', otherHealthInfo: '',
   serviceType: '', concern: '', details: '',
