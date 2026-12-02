@@ -4,7 +4,7 @@ import { completeConsultation, saveMedicalRecord } from '../../../services/clini
 import { todayIso, normalizeCourse } from '../../../utils/format';
 import { COURSE_OPTIONS, YEAR_LEVELS } from '../../../constants/options';
 
-const FIELDS = ['studentId', 'name', 'course', 'year', 'date', 'bp', 'temperature', 'height', 'weight', 'purpose'];
+const FIELDS = ['studentId', 'name', 'course', 'year', 'date', 'time', 'bp', 'pr', 'rr', 'temperature', 'height', 'weight', 'purpose'];
 
 function initialValues({ mode, record, appointment, prefill }) {
   const values = Object.fromEntries(FIELDS.map((k) => [k, '']));
@@ -15,11 +15,12 @@ function initialValues({ mode, record, appointment, prefill }) {
       name: appointment.name,
       course: normalizeCourse(appointment.course),
       year: appointment.year,
-      date: appointment.assignedDate,
+      date: appointment.assignedDate || todayIso(),
+      time: appointment.assignedTime || new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false }),
       purpose: appointment.concern || 'Consultation',
     });
   }
-  if (mode === 'create') Object.assign(values, { date: todayIso() }, prefill);
+  if (mode === 'create') Object.assign(values, { date: todayIso(), time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false }) }, prefill);
   return values;
 }
 
@@ -52,7 +53,7 @@ function RecordForm({ mode, record, appointment, prefill, onClose, onSaved }) {
       <h2 id="recordDialogTitle">{title}</h2>
       <p className="notice">Only fictional demonstration data may be entered.</p>
       <div className="record-form-grid">
-        <label>Student ID <input value={values.studentId} onChange={set('studentId')} required maxLength={40} placeholder="e.g. 2023-00125" disabled={lockIdentity} /></label>
+        <label>Student ID <input value={values.studentId} onChange={set('studentId')} required maxLength={12} pattern="\d{2}-\d{4}-\d{3}" placeholder="e.g. 22-1312-451" disabled={lockIdentity} /></label>
         <label>Student Name <input value={values.name} onChange={set('name')} required maxLength={120} disabled={lockIdentity} /></label>
         <label>Course <input value={values.course} onChange={set('course')} required maxLength={100} list="coursesList" disabled={lockIdentity} /></label>
         <label>
@@ -63,7 +64,10 @@ function RecordForm({ mode, record, appointment, prefill, onClose, onSaved }) {
           </select>
         </label>
         <label>Consultation Date <input type="date" value={values.date} onChange={set('date')} required disabled={lockIdentity} /></label>
+        <label>Time <input type="time" value={values.time} onChange={set('time')} /></label>
         <label>Blood Pressure (mmHg) <input value={values.bp} onChange={set('bp')} maxLength={25} placeholder="120/80" /></label>
+        <label>Pulse Rate (PR) <input value={values.pr} onChange={set('pr')} maxLength={20} placeholder="e.g. 72 bpm" /></label>
+        <label>Respiratory Rate (RR) <input value={values.rr} onChange={set('rr')} maxLength={20} placeholder="e.g. 18 bpm" /></label>
         <label>Temperature (°C) <input value={values.temperature} onChange={set('temperature')} maxLength={25} placeholder="36.5" /></label>
         <label>Height (cm) <input value={values.height} onChange={set('height')} maxLength={25} placeholder="170" /></label>
         <label>Weight (kg) <input value={values.weight} onChange={set('weight')} maxLength={25} placeholder="65" /></label>

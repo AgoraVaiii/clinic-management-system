@@ -10,10 +10,10 @@ export default function BookingPanel({ onBack, onViewStatus }) {
   return (
     <section className="booking-panel" aria-labelledby="bookingTitle">
       {onBack && <button type="button" className="back" onClick={onBack}>← Back to choices</button>}
-      <h2 id="bookingTitle">Book a Clinic Appointment</h2>
+      <h2 id="bookingTitle">Submit a Clinic Request</h2>
       <p className="subtitle">
         Complete your patient details and pre-consultation information before visiting the clinic. Clinic personnel
-        will review your request and assign a schedule if accepted. Submitting a request does not confirm an appointment.
+        will review your request and place accepted students in the clinic queue.
       </p>
       {submitted ? (
         <BookingSuccess

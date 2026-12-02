@@ -1,5 +1,3 @@
-import { friendlyDate, friendlyTime } from '../../../utils/format';
-
 const Info = ({ label, value, full = false }) => (
   <div className={`info ${full ? 'full' : ''}`}>
     <label>{label}</label>
@@ -22,15 +20,15 @@ export default function StatusResult({ found }) {
   const accepted = status === 'Accepted';
   const pending = status === 'Pending';
   const message = pending
-    ? 'Your booking request is currently undergoing review by clinic staff. Please check back later using your referral code. Your consultation date and time have not yet been assigned.'
+    ? 'Your request is currently undergoing review by clinic staff. Please check back later using your referral code.'
     : accepted
-      ? 'Your booking has been accepted and scheduled by the clinic. Please review the schedule and clinician’s remarks below.'
-      : `This booking has a status of ${status}. Contact the clinic if you need further assistance.`;
+      ? 'Your request has been accepted by the clinic.'
+      : `This request has a status of ${status}. Contact the clinic if you need further assistance.`;
 
   return (
     <article className="status-result">
       <div className="status-head">
-        <h3>Booking Status</h3>
+        <h3>Request Status</h3>
         <span className={`status-pill ${accepted ? 'accepted' : pending ? '' : 'other'}`}>{status}</span>
       </div>
       <p>{message}</p>
@@ -38,13 +36,6 @@ export default function StatusResult({ found }) {
         <Info label="REFERRAL CODE" value={r.externalRequestId} />
         <Info label="APPLICANT TYPE" value={r.visitorType || 'Student'} />
       </div>
-      {accepted && (
-        <div className="status-info">
-          <Info label="CONSULTATION DATE" value={friendlyDate(r.assignedDate)} />
-          <Info label="CONSULTATION TIME" value={friendlyTime(r.assignedTime)} />
-          <Info label="CLINICIAN'S REMARKS" value={r.remarks || 'No additional remarks provided.'} full />
-        </div>
-      )}
       {!accepted && !pending && r.remarks && (
         <div className="status-info">
           <Info label="CLINIC REMARKS" value={r.remarks} full />

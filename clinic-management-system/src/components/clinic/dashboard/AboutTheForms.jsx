@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useClinicState } from '../../../services/clinicStore';
 import { findDashboardItem } from '../../../services/clinicService';
-import { formatSubmittedAt, formatTime } from '../../../utils/format';
+import { formatSubmittedAt } from '../../../utils/format';
 import useControllableState from '../../../hooks/useControllableState';
 import ScheduleAssignForm from './ScheduleAssignForm';
 import ScheduleManageForm from './ScheduleManageForm';
@@ -15,7 +15,7 @@ const Info = ({ label, value }) => (
 );
 
 /**
- * "ABOUT THE FORMS" panel: details of the selected request or appointment, plus actions.
+ * "ABOUT THE FORMS" panel: details of the selected request or queue item, plus actions.
  *
  * Props (all optional):
  *  - selection: { id, type: 'request' | 'queue' } or null. Omit it to let the panel keep its own.
@@ -50,12 +50,7 @@ export default function AboutTheForms({ selection, onSelectionChange, defaultSel
           {student.serviceType && <Info label="SERVICE REQUESTED" value={student.serviceType} />}
           {isRequest ? (
             <Info label="REQUEST SUBMITTED" value={formatSubmittedAt(student.submittedAt)} />
-          ) : (
-            <>
-              <Info label="APPOINTMENT DATE" value={student.assignedDate || 'Not set'} />
-              <Info label="APPOINTMENT TIME" value={formatTime(student.assignedTime)} />
-            </>
-          )}
+          ) : <Info label="QUEUE STATUS" value="Waiting for consultation" />}
         </div>
         <div className="concern">
           <h4>Nature of Concern</h4>
@@ -69,14 +64,14 @@ export default function AboutTheForms({ selection, onSelectionChange, defaultSel
             key={student.id}
             request={student}
             onConfirmed={(id) => setCurrent({ id, type: 'queue' })}
-            onDeclined={() => clear('Request declined and saved in Consultation History.')}
+            onDeclined={() => clear('Request declined and saved with its status.')}
           />
         ) : (
           <ScheduleManageForm
             key={student.id}
             appointment={student}
             onCompleted={() => clear('Consultation completed and examination record saved together.')}
-            onCancelled={() => clear('Appointment cancelled. The schedule is now available.')}
+            onCancelled={() => clear('Request removed from the clinic queue.')}
           />
         )}
       </>

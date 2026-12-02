@@ -1,91 +1,98 @@
-const YES_NO_UNSURE = ['Yes', 'No', 'Unsure'];
+const MEDICAL_CONDITIONS = [
+  'Any form of heart ailment',
+  'Any form of bleeding disorder',
+  'Psychiatric or mental disorder',
+  'Chronic headaches, dizziness, vertigo',
+  'Any form of breathing disorder',
+  'Blackouts or fainting',
+  'Stroke or hypertension',
+  'Diabetes',
+  'Epilepsy',
+  'Skeletal, nerve, muscle disorder',
+  'Eye or hearing problems',
+  'Alcohol or drug dependency',
+  'Hernia, hemorrhoids',
+  'Others (please state under remarks)',
+];
 
-/** Pre-consultation health questions. Props: values, setField(name, value) */
+const OTHER_QUESTIONS = [
+  'I am asthmatic or I have history of asthma.',
+  'I have a known allergy.',
+  'I have an open wound or punctured wound that is not conspicuous unless closely examined.',
+  'I have been recently bitten by an animal.',
+  'I have an active infection.',
+  'I have recently undergone surgery.',
+  'I had recently been confined to a hospital or required to visit a medical clinic.',
+  'I have knowledge of a physiological or medical condition that may affect my safety or others.',
+  'I am presently taking medications.',
+];
+
 export default function HealthInfoFields({ values, setField }) {
-  const bind = (name) => ({ id: name, name, value: values[name], onChange: (e) => setField(name, e.target.value) });
-  const answerSelect = (name, options = YES_NO_UNSURE) => (
-    <select {...bind(name)}>
+  const bind = (name) => ({ id: name, name, value: values[name] || '', onChange: (e) => setField(name, e.target.value) });
+  const answerSelect = (name) => (
+    <select {...bind(name)} required>
       <option value="">Select answer</option>
-      {options.map((o) => <option key={o} value={o}>{o}</option>)}
+      <option>No</option>
+      <option>Yes</option>
     </select>
   );
 
   return (
     <>
-      <div className="section-title">PRE-CONSULTATION HEALTH INFORMATION</div>
+      <div className="section-title">TO BE FILLED OUT BY THE STUDENT</div>
       <p className="health-intro">
-        These questions help clinic personnel prepare for your consultation and reduce repeated interviews at the
-        clinic. Answer only what applies to you. The attending doctor determines the final clinical assessment and any
-        additional questions.
+        Please honestly answer the following as the basis for your medical clearance. For details such as allergens,
+        medications, surgery, or animal bite date, add the information in Remarks.
       </p>
-
       <fieldset className="health-group">
-        <legend>Medical history</legend>
-        <div className="grid">
-          <div className="field">
-            <label htmlFor="faintingHistory">Have you experienced fainting before?</label>
-            {answerSelect('faintingHistory')}
-          </div>
-          <div className="field">
-            <label htmlFor="asthmaHistory">Have you been diagnosed with asthma?</label>
-            {answerSelect('asthmaHistory')}
-          </div>
-          <div className="field wide">
-            <label htmlFor="medicalConditions">Previous or existing medical conditions</label>
-            <textarea {...bind('medicalConditions')} maxLength={1200} placeholder="List any known medical conditions, or write None if not applicable" />
-          </div>
-          <div className="field wide">
-            <label htmlFor="maintenanceMedication">Are you currently taking maintenance medication?</label>
-            {answerSelect('maintenanceMedication')}
-          </div>
-          <div className="field wide">
-            <label htmlFor="medicationDetails">If yes, please provide the medication name(s), if known</label>
-            <textarea {...bind('medicationDetails')} maxLength={1000} placeholder="Optional" />
-          </div>
+        <legend>1. Previous diagnosis</legend>
+        <div className="student-question-list">
+          {MEDICAL_CONDITIONS.map((question, index) => {
+            const key = `diagnosis${index + 1}`;
+            return (
+              <div className="student-question" key={key}>
+                <span>{question}</span>
+                {answerSelect(key)}
+                <input {...bind(`${key}Remarks`)} maxLength={500} placeholder="Remarks" />
+              </div>
+            );
+          })}
         </div>
       </fieldset>
-
       <fieldset className="health-group">
-        <legend>Allergies</legend>
-        <div className="grid">
-          <div className="field">
-            <label htmlFor="hasFoodAllergy">Do you have any food allergies?</label>
-            {answerSelect('hasFoodAllergy')}
-          </div>
-          <div className="field">
-            <label htmlFor="hasMedicationAllergy">Do you have any medication allergies?</label>
-            {answerSelect('hasMedicationAllergy')}
-          </div>
-          <div className="field wide">
-            <label htmlFor="allergyDetails">If yes, please identify the allergy and any known reaction</label>
-            <textarea {...bind('allergyDetails')} maxLength={1200} placeholder="Optional; include food or medication name if known" />
-          </div>
+        <legend>Additional medical questions</legend>
+        <div className="student-question-list">
+          {OTHER_QUESTIONS.map((question, index) => {
+            const key = `healthQuestion${index + 2}`;
+            return (
+              <div className="student-question" key={key}>
+                <span>{index + 2}. {question}</span>
+                {answerSelect(key)}
+                <input {...bind(`${key}Remarks`)} maxLength={500} placeholder="Remarks" />
+              </div>
+            );
+          })}
         </div>
       </fieldset>
-
       <fieldset className="health-group">
-        <legend>Additional health questions</legend>
+        <legend>11. In case of emergency, please contact</legend>
         <div className="grid">
-          <div className="field">
-            <label htmlFor="menstruationAge">If applicable: At what age did you first experience menstruation?</label>
-            <input {...bind('menstruationAge')} maxLength={30} placeholder="Age or Not applicable" />
-          </div>
-          <div className="field">
-            <label htmlFor="menstrualPain">If applicable: Do you experience lower abdominal or menstrual pain?</label>
-            {answerSelect('menstrualPain', ['Yes', 'No', 'Not applicable', 'Prefer not to answer'])}
-          </div>
-          <div className="field wide">
-            <label htmlFor="otherHealthInfo">Other health information you want clinic personnel to know (optional)</label>
-            <textarea {...bind('otherHealthInfo')} maxLength={1500} placeholder="Share only information relevant to your consultation" />
-          </div>
+          <div className="field"><label htmlFor="emergencyName">Name</label><input {...bind('emergencyName')} maxLength={120} required /></div>
+          <div className="field"><label htmlFor="emergencyAddress">Address</label><input {...bind('emergencyAddress')} maxLength={250} required /></div>
+          <div className="field"><label htmlFor="emergencyLandline">Landline telephone</label><input {...bind('emergencyLandline')} maxLength={30} /></div>
+          <div className="field"><label htmlFor="emergencyMobile">Mobile number</label><input {...bind('emergencyMobile')} maxLength={30} required /></div>
         </div>
       </fieldset>
-
+      <fieldset className="health-group">
+        <legend>12–13. Confirmation</legend>
+        <div className="grid">
+          <div className="field"><label htmlFor="truthfulAnswers">12. I answered truthfully and withheld no relevant medical information.</label>{answerSelect('truthfulAnswers')}</div>
+          <div className="field"><label htmlFor="reportChanges">13. I will inform the CIT University Medical Clinic of any changes in my health.</label>{answerSelect('reportChanges')}</div>
+        </div>
+      </fieldset>
       <div className="privacy-note">
-        <strong>Privacy and prototype notice:</strong> Health information is sensitive. This demonstration stores
-        submitted data only in this browser and does not provide secure medical-record storage or cross-device
-        synchronization. Use fictional/sample information only until the system is connected to an approved,
-        access-controlled backend.
+        <strong>Privacy and prototype notice:</strong> This demonstration stores submitted data only in this browser.
+        Use fictional/sample information only.
       </div>
     </>
   );

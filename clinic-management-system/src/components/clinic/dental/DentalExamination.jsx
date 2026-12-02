@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react';
 import jawImage from '../../../assets/dental-jaw.png';
 import { downloadFile } from '../../../utils/format';
+import { useClinicState } from '../../../services/clinicStore';
+import { saveDentalRecord } from '../../../services/clinicService';
 
 // FDI permanent dentition; positions are approximate overlays on the 547x719 reference image.
 const TEETH = [
@@ -24,28 +26,45 @@ const TEETH = [
 const TYPES = [['Incisors', '#a77a20'], ['Canines', '#368343'], ['Premolars', '#962b82'], ['Molars', '#354b94']];
 const typeOf = (n) => TYPES[n % 10 <= 2 ? 0 : n % 10 === 3 ? 1 : n % 10 <= 5 ? 2 : 3];
 
-/** Interactive odontogram for marking teeth during an oral examination. Nothing is saved. */
+const LOCAL_TEETH = TEETH.map((tooth, index) => ({ ...tooth, n: index + 1 }));
+
+/** Interactive odontogram for marking teeth during an oral examination. */
 export default function DentalExamination() {
-  const [selected, setSelected] = useState(() => new Set());
+  const state = useClinicState();
+  const [search, setSearch] = useState('');
+  const [patientId, setPatientId] = useState('');
+  const [selected, setSelected] = useState(() => new Map());
   const [entry, setEntry] = useState('');
   const [message, setMessage] = useState('');
   const inputRef = useRef(null);
 
+  const q = search.trim().toLowerCase();
+  const matches = q
+    ? state.students.filter((student) => [student.studentId, student.name].some((value) => String(value || '').toLowerCase().includes(q)))
+    : [];
+  const patient = state.students.find((student) => student.studentId === patientId);
+
   const setTooth = (n, on) =>
-    setSelected((prev) => {
-      const next = new Set(prev);
-      if (on) next.add(n);
+    setSelected((previous) => {
+      const next = new Map(previous);
+      if (on) next.set(n, next.get(n) || '');
       else next.delete(n);
       return next;
     });
   const toggle = (n) => setTooth(n, !selected.has(n));
+  const setRemark = (n, remark) =>
+    setSelected((previous) => {
+      const next = new Map(previous);
+      next.set(n, remark);
+      return next;
+    });
 
   function handleQuickEntry(e) {
     e.preventDefault();
     const raw = entry.trim();
     const n = Number(raw);
-    if (!/^\d{2}$/.test(raw) || !TEETH.some((t) => t.n === n)) {
-      setMessage('Enter a valid permanent tooth number (11–18, 21–28, 31–38, 41–48).');
+    if (!/^\d{1,2}$/.test(raw) || n < 1 || n > 32) {
+      setMessage('Enter a valid tooth number from 1 to 32.');
       return;
     }
     setMessage(selected.has(n) ? `Tooth ${n} is already marked.` : `Tooth ${n} marked.`);
@@ -56,27 +75,47 @@ export default function DentalExamination() {
 
   function handleClear() {
     if (selected.size && confirm('Clear all marked teeth?')) {
-      setSelected(new Set());
+      setSelected(new Map());
       setMessage('Selection cleared.');
     }
   }
 
   function handleExport() {
-    const data = { numbering: 'FDI', markedTeeth: [...selected].sort((a, b) => a - b) };
+    const data = { numbering: 'Clinic 1–32', markedTeeth: sorted.map((n) => ({ tooth: n, remark: selected.get(n) || '' })) };
     downloadFile('dental-selection.json', JSON.stringify(data, null, 2), 'application/json');
   }
 
-  const sorted = [...selected].sort((a, b) => a - b);
+  async function handleAddRecord() {
+    if (!patient) return setMessage('Search and select a student before adding a dental record.');
+    const teeth = sorted.map((number) => ({ number, remark: selected.get(number) || '' }));
+    const result = await saveDentalRecord(patient.studentId, teeth);
+    if (!result.ok) return setMessage(result.error);
+    setMessage(`Dental record added for ${patient.name}.`);
+  }
+
+  const sorted = [...selected.keys()].sort((a, b) => a - b);
 
   return (
     <section className="view dental-exam">
       <div className="dental-header no-print">
         <strong>+ Clinic workspace / Dental</strong>
-        <small>Permanent dentition · FDI</small>
+        <small>Permanent dentition · Clinic numbering 1–32</small>
       </div>
       <div className="dental-main">
         <h1>Dental examination</h1>
         <p>Mark teeth for review during the oral examination.</p>
+        <section className="dental-panel dental-search no-print">
+          <label htmlFor="dentalPatientSearch">Search student</label>
+          <input id="dentalPatientSearch" type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Enter student name or ID" />
+          <div className="dental-patient-matches">
+            {matches.map((student) => (
+              <button type="button" key={student.studentId} className={patientId === student.studentId ? 'active' : ''} onClick={() => { setPatientId(student.studentId); setSearch(student.name); setMessage(`${student.name} selected.`); }}>
+                {student.name} · {student.studentId}
+              </button>
+            ))}
+          </div>
+          {patient && <p className="dental-selected-patient">Selected patient: <strong>{patient.name}</strong> ({patient.studentId})</p>}
+        </section>
         <div className="dental-layout">
           <section className="dental-panel">
             <h2>Odontogram</h2>
@@ -86,7 +125,7 @@ export default function DentalExamination() {
             <svg className="jaw-chart" viewBox="0 0 547 719" aria-label="Interactive upper and lower jaw" xmlns="http://www.w3.org/2000/svg">
               <image width="547" height="719" href={jawImage} />
               <g>
-                {TEETH.map(({ n, x, y, rx, ry, r }) => (
+                {LOCAL_TEETH.map(({ n, x, y, rx, ry, r }) => (
                   <ellipse
                     key={n}
                     className={`jaw-tooth ${selected.has(n) ? 'active' : ''}`}
@@ -118,7 +157,7 @@ export default function DentalExamination() {
             <h2>Quick entry</h2>
             <p>Type the number called by the dentist and press Enter.</p>
             <form className="dental-quick no-print" onSubmit={handleQuickEntry}>
-              <input ref={inputRef} type="text" inputMode="numeric" maxLength={2} placeholder="e.g. 45" aria-label="Tooth number" autoComplete="off" value={entry} onChange={(e) => setEntry(e.target.value)} />
+              <input ref={inputRef} type="text" inputMode="numeric" maxLength={2} placeholder="e.g. 16" aria-label="Tooth number" autoComplete="off" value={entry} onChange={(e) => setEntry(e.target.value)} />
               <button type="submit">Mark</button>
             </form>
             <div className="dental-message" role="status">{message}</div>
@@ -127,13 +166,17 @@ export default function DentalExamination() {
             <div className="dental-chips" aria-live="polite">
               {sorted.length
                 ? sorted.map((n) => (
-                  <button type="button" key={n} className="dental-chip" style={{ '--c': typeOf(n)[1] }} aria-label={`Unmark tooth ${n}`} onClick={() => setTooth(n, false)}>
-                    {n} ×
-                  </button>
+                  <div className="dental-tooth-remark" key={n}>
+                    <button type="button" className="dental-chip" style={{ '--c': typeOf(n)[1] }} aria-label={`Unmark tooth ${n}`} onClick={() => setTooth(n, false)}>
+                      {n} ×
+                    </button>
+                    <input aria-label={`Remarks for tooth ${n}`} placeholder={`Remarks for tooth ${n}`} value={selected.get(n) || ''} onChange={(e) => setRemark(n, e.target.value)} />
+                  </div>
                 ))
                 : 'No teeth marked yet.'}
             </div>
             <div className="dental-actions no-print">
+              <button type="button" onClick={handleAddRecord}>Add Dental Record</button>
               <button type="button" onClick={handleExport}>Export selection</button>
               <button type="button" className="dental-secondary" onClick={() => window.print()}>Print chart</button>
               <button type="button" className="dental-secondary" onClick={handleClear}>Clear all</button>

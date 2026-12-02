@@ -194,7 +194,7 @@
 .clinic-app .staff-warning { background: #fff4dc; padding: 12px; border-radius: 8px; color: #805400; margin: 14px 0; font-size: 12px; line-height: 1.6; }
 
 /* ---------- dental examination ---------- */
-.clinic-app .dental-exam { background: #f1f5f7; color: #203347; border-radius: 10px; overflow: hidden; }
+.clinic-app .dental-exam { background: #f1f5f7; color: #203347; border-radius: 10px; overflow: visible; }
 .clinic-app .dental-exam * { font-family: system-ui, sans-serif; }
 .clinic-app .dental-header { background: #fff; border-bottom: 1px solid #dce5ea; padding: 18px 4%; display: flex; align-items: center; justify-content: space-between; }
 .clinic-app .dental-header strong { font-size: 18px; }
@@ -227,6 +227,17 @@
 .clinic-app .dental-exam .dental-chip { background: color-mix(in srgb, var(--c) 12%, white); color: var(--c); border: 1px solid var(--c); }
 .clinic-app .dental-actions { display: grid; gap: 8px; margin-top: 20px; }
 .clinic-app .dental-footer { font-size: 12px; color: #64748b; margin-top: 20px; }
+.clinic-app .dental-search { margin-bottom: 18px; }
+.clinic-app .dental-search label { display: block; font-size: 12px; font-weight: bold; margin-bottom: 7px; }
+.clinic-app .dental-search input { width: 100%; border: 1px solid #c5d3dd; border-radius: 7px; padding: 11px; }
+.clinic-app .dental-patient-matches { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.clinic-app .dental-patient-matches button { background: #edf3f5; color: #294553; }
+.clinic-app .dental-patient-matches button.active { background: #087e83; color: #fff; }
+.clinic-app .dental-selected-patient { margin: 10px 0 0 !important; }
+.clinic-app .dental-tooth-remark { width: 100%; display: grid; grid-template-columns: 70px 1fr; gap: 6px; align-items: center; }
+.clinic-app .dental-tooth-remark input { min-width: 0; border: 1px solid #c5d3dd; border-radius: 7px; padding: 9px; font-size: 12px; }
+.clinic-app .dental-record-card { border: 1px solid #dce5ea; border-radius: 8px; padding: 12px; margin: 8px 0; background: #fbfcfd; }
+.clinic-app .dental-record-card p { margin: 5px 0; }
 
 /* ---------- animations ---------- */
 @keyframes panelEnter { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }

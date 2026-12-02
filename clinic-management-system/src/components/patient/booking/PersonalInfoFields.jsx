@@ -31,7 +31,7 @@ export default function PersonalInfoFields({ values, setField }) {
           <>
             <div className="field">
               <label htmlFor="studentId">Student ID Number *</label>
-              <input {...bind('studentId')} maxLength={40} required placeholder="e.g. 2026-00125" autoComplete="off" />
+              <input {...bind('studentId')} maxLength={12} required pattern="\d{2}-\d{4}-\d{3}" placeholder="e.g. 22-1312-451" autoComplete="off" />
             </div>
             <div className="field">
               <label htmlFor="course">Course / Program *</label>

@@ -4,7 +4,7 @@ import HomeChoices from '../components/patient/HomeChoices';
 import BookingPanel from '../components/patient/booking/BookingPanel';
 import StatusPanel from '../components/patient/status/StatusPanel';
 
-/** Route: /patient — booking and appointment tracking for students, guests and faculty. */
+/** Route: /patient — clinic requests and request tracking for students, guests and faculty. */
 export default function PatientPortal() {
   // panel: 'home' | 'booking' | 'viewing'
   const [panel, setPanel] = useState('home');
@@ -24,13 +24,13 @@ export default function PatientPortal() {
         {panel === 'viewing' && <StatusPanel key={statusCode} initialCode={statusCode} onBack={() => go('home')} />}
         <div className="note">
           <strong>Demonstration only:</strong> This is the patient-facing prototype only; clinician review, diagnosis,
-          vital signs, and appointment assignment belong in the clinician portal at <code>/clinic</code>. Requests are
+          vital signs, and queue processing belong in the clinician portal at <code>/clinic</code>. Requests are
           stored locally in this browser. Patient ID entry is captured for identification, but automatic retrieval of
           existing medical records requires backend integration. Cross-device synchronization and secure medical-record
           storage also require a protected backend. Use fictional/sample information only.
         </div>
       </main>
-      <p className="footer">Patient Portal · Clinic Appointment Booking and Tracking</p>
+      <p className="footer">Patient Portal · Clinic Requests and Tracking</p>
     </PatientScope>
   );
 }

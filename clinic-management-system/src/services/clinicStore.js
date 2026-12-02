@@ -40,6 +40,7 @@ function freshState() {
     queue: [],
     consultations: [],
     medicalRecords: records,
+    dentalRecords: [],
     nextRecordId: 1,
     students: seedRequests.map(({ studentId, name, course, year, classification }) => ({
       studentId, name, course: normalizeCourse(course), year, classification,
@@ -51,7 +52,7 @@ function freshState() {
 function isValidState(s) {
   return (
     s && Array.isArray(s.requests) && Array.isArray(s.queue) && Array.isArray(s.consultations) &&
-    Array.isArray(s.medicalRecords) && Number.isInteger(s.nextRecordId)
+    Array.isArray(s.medicalRecords) && Array.isArray(s.dentalRecords) && Number.isInteger(s.nextRecordId)
   );
 }
 
@@ -172,6 +173,7 @@ export function addAudit(data, action, info) {
 
 function prepare(data) {
   if (!Array.isArray(data.students)) data.students = [];
+  if (!Array.isArray(data.dentalRecords)) data.dentalRecords = [];
   addMissingSeedRecords(data);
   seedConsultationSamples(data);
   data.requests.forEach((request, index) => {

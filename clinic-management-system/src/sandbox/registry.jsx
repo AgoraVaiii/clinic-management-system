@@ -65,7 +65,7 @@ export const SANDBOX_COMPONENTS = [
   { name: 'StudentDialog', side: 'clinic', render: () => <DialogPreview label="Open Add Student" render={(p) => <StudentDialog {...p} />} /> },
   { name: 'CensusLogs', side: 'clinic', render: () => <CensusLogs /> },
   { name: 'VisitTable', side: 'clinic', note: 'First five medical records.', render: () => <VisitTablePreview /> },
-  { name: 'PatientLookup', side: 'clinic', note: 'Try searching "2023-00125" or "Cruz".', render: () => <PatientLookup /> },
+  { name: 'PatientLookup', side: 'clinic', note: 'Try searching "23-0012-501" or "Cruz".', render: () => <PatientLookup /> },
   { name: 'DentalExamination', side: 'clinic', render: () => <DentalExamination /> },
   // Clinic — layout, auth, admin
   { name: 'ClinicianWorkspace', side: 'clinic', note: 'Full clinician screen without the login gate.', render: () => <ClinicianWorkspace /> },

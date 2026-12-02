@@ -33,8 +33,8 @@ export default function BookingForm({ onSubmitted }) {
       <label className="confirm-line">
         <input type="checkbox" required checked={values.confirmAccuracy} onChange={(e) => setField('confirmAccuracy', e.target.checked)} />
         <span>
-          I confirm that the information provided is accurate. I understand that my booking will be reviewed by clinic
-          staff and that no schedule is guaranteed until my request is accepted.
+          I confirm that the information provided is accurate and I will immediately inform the CIT University Medical
+          Clinic of any changes in my health condition.
         </span>
       </label>
       <div className="actions">

@@ -67,19 +67,19 @@ export default function MedicalRecords({ initialSearch = '' }) {
         <div className="records-table-wrap">
           <table className="records-table">
             <thead>
-              <tr><th>DATE</th><th>NAME</th><th>COURSE</th><th>YEAR LEVEL</th><th>BLOOD PRESSURE</th><th>TEMPERATURE</th><th>HEIGHT</th><th>WEIGHT</th><th>PURPOSE</th><th>ACTIONS</th></tr>
+              <tr><th>DATE AND TIME</th><th>NAME</th><th>COURSE</th><th>YEAR LEVEL</th><th>BLOOD PRESSURE</th><th>VITAL SIGNS</th><th>TEMPERATURE</th><th>HEIGHT</th><th>WEIGHT</th><th>PURPOSE</th><th>ACTIONS</th></tr>
             </thead>
             <tbody>
               {pageRows.length ? (
                 pageRows.map((r) => (
                   <tr key={r.id}>
-                    <td>{r.date}</td><td>{r.name}</td><td>{r.course}</td><td>{r.year}</td><td>{r.bp}</td>
-                    <td>{r.temperature}</td><td>{r.height}</td><td>{r.weight}</td><td>{r.purpose}</td>
+                    <td>{r.date}{r.time ? ` ${r.time}` : ''}</td><td>{r.name}</td><td>{r.course}</td><td>{r.year}</td><td>{r.bp}</td>
+                    <td>{r.pr ? `PR ${r.pr}` : ''}{r.rr ? `${r.pr ? ' / ' : ''}RR ${r.rr}` : ''}</td><td>{r.temperature}</td><td>{r.height}</td><td>{r.weight}</td><td>{r.purpose}</td>
                     <td><button type="button" className="neutral" onClick={() => setDialog({ mode: 'edit', record: r })}>Edit</button></td>
                   </tr>
                 ))
               ) : (
-                <tr><td colSpan={10} className="empty">No student records match your search.</td></tr>
+                <tr><td colSpan={11} className="empty">No student records match your search.</td></tr>
               )}
             </tbody>
           </table>

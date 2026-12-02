@@ -28,20 +28,16 @@ export function findDashboardItem(state, selection) {
 
 // ---------------------------------------------------------------- requests & queue
 
-export async function confirmRequest(id, { date, time, remarks }) {
-  if (!validDateTime(date, time)) return fail('Please assign a valid consultation date and time before confirming.');
-  if (date < todayIso()) return fail('The consultation date must be today or a future date.');
+export async function confirmRequest(id, { remarks = '' } = {}) {
   return commitChange((data) => {
     const i = data.requests.findIndex((s) => s.id === id);
     if (i < 0) throw Error('Request not found.');
     const s = data.requests[i];
-    if (slotTaken(data, date, time))
-      throw Error('Appointment unavailable: this date and time is already reserved. Please choose another slot.');
     if (data.queue.some((x) => String(x.studentId).toLowerCase() === String(s.studentId).toLowerCase()))
-      throw Error('This student already has a confirmed appointment.');
+      throw Error('This student is already in the clinic queue.');
     const { date: _d, preferredTime: _t, ...confirmed } = data.requests.splice(i, 1)[0];
-    data.queue.push({ ...confirmed, assignedDate: date, assignedTime: time, remarks: remarks || 'Confirmed by clinic staff.' });
-    addAudit(data, 'CONFIRMED', `${s.studentId} ${date} ${time}`);
+    data.queue.push({ ...confirmed, remarks: remarks || 'Accepted by clinic staff.' });
+    addAudit(data, 'ACCEPTED', s.studentId);
   });
 }
 
@@ -86,18 +82,17 @@ export async function completeConsultation(queueId, record) {
     const i = data.queue.findIndex((s) => s.id === queueId);
     if (i < 0) throw Error('Consultation is no longer in the confirmed queue.');
     const student = data.queue[i];
-    if (!validDateTime(student.assignedDate, student.assignedTime)) throw Error('The appointment schedule is invalid.');
     const entry = formatRecordVitals({
       ...record,
       studentId: student.studentId,
       name: student.name,
       course: normalizeCourse(student.course),
       year: student.year,
-      date: student.assignedDate,
+      date: record.date || todayIso(),
     });
     const recordId = `new-${data.nextRecordId++}`;
     data.medicalRecords.unshift({
-      ...entry, id: recordId, consultationId: student.id, time: student.assignedTime, service: 'Medical consultation',
+      ...entry, id: recordId, consultationId: student.id, time: record.time || new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false }), service: 'Medical consultation',
     });
     data.queue.splice(i, 1);
     data.consultations.unshift({ ...student, status: 'Completed', recordId, closedAt: new Date().toISOString() });
@@ -131,6 +126,7 @@ export async function saveMedicalRecord(recordId, record) {
 /** Adds a student, or edits one when `isEdit` is true (the student ID cannot change). */
 export async function saveStudent(entry, { isEdit }) {
   if (!entry.studentId || !entry.name || !entry.course || !entry.year) return fail('Complete all required fields.');
+  if (!/^\d{2}-\d{4}-\d{3}$/.test(entry.studentId)) return fail('Student ID must use the 2-4-3 digit format (for example, 22-1312-451).');
   return commitChange((data) => {
     const existing = data.students.find((s) => s.studentId === entry.studentId);
     if (isEdit) {
@@ -170,6 +166,26 @@ export async function saveVisitMeta(recordId, meta) {
   });
 }
 
+export async function saveDentalRecord(studentId, teeth) {
+  if (!studentId) return fail('Select a student first.');
+  if (!Array.isArray(teeth) || !teeth.length) return fail('Mark at least one tooth before adding the dental record.');
+  return commitChange((data) => {
+    const student = data.students.find((s) => s.studentId === studentId);
+    if (!student) throw Error('Patient not found.');
+    const entry = {
+      id: `dental-${data.nextRecordId++}`,
+      studentId,
+      name: student.name,
+      date: todayIso(),
+      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false }),
+      teeth: teeth.map((tooth) => ({ number: tooth.number, remark: String(tooth.remark || '').trim() })),
+      odontogram: teeth.map((tooth) => tooth.number),
+    };
+    data.dentalRecords.unshift(entry);
+    addAudit(data, 'DENTAL_RECORD_CREATED', `${studentId} teeth ${teeth.map((t) => t.number).join(', ')}`);
+  });
+}
+
 // ---------------------------------------------------------------- patient side
 
 export const DEMO_CODES = { pending: 'DEMO-PENDING-2026', accepted: 'DEMO-ACCEPTED-2026' };
@@ -201,6 +217,8 @@ export async function submitBooking(form) {
   if (!text(form.name) || !text(form.concern) || !text(form.serviceType) ||
       (student && !text(form.studentId)) || (faculty && !text(form.facultyId)))
     return fail('Please complete all required information.');
+  if (student && !/^\d{2}-\d{4}-\d{3}$/.test(text(form.studentId)))
+    return fail('Student ID must use the 2-4-3 digit format (for example, 22-1312-451).');
 
   let request;
   const result = commitChange((data) => {
@@ -226,21 +244,34 @@ export async function submitBooking(form) {
       concern: text(form.concern),
       details: text(form.details),
       preConsultation: {
-        faintingHistory: form.faintingHistory || '',
-        asthmaHistory: form.asthmaHistory || '',
-        medicalConditions: text(form.medicalConditions),
-        maintenanceMedication: form.maintenanceMedication || '',
-        medicationDetails: text(form.medicationDetails),
-        hasFoodAllergy: form.hasFoodAllergy || '',
-        hasMedicationAllergy: form.hasMedicationAllergy || '',
-        allergyDetails: text(form.allergyDetails),
-        menstruationAge: text(form.menstruationAge),
-        menstrualPain: form.menstrualPain || '',
-        otherHealthInfo: text(form.otherHealthInfo),
+        ...Object.fromEntries(Object.entries(form).filter(([key]) =>
+          key.startsWith('diagnosis') ||
+          key.startsWith('healthQuestion') ||
+          key.startsWith('emergency') ||
+          key === 'truthfulAnswers' ||
+          key === 'reportChanges'
+        )),
       },
       submittedAt: new Date().toISOString(),
     };
     data.requests.push(request);
+    if (student) {
+      let patient = data.students.find((s) => s.studentId === request.studentId);
+      if (patient) {
+        patient.profile = {
+          ...patient.profile,
+          medicalHistory: Object.entries(request.preConsultation)
+            .filter(([key, value]) => (key.startsWith('diagnosis') || key.startsWith('healthQuestion')) && value === 'Yes')
+            .map(([key]) => key).join(', '),
+          maintenanceMedications: Object.entries(request.preConsultation)
+            .filter(([key]) => key === 'healthQuestion10' || key === 'healthQuestion9')
+            .map(([, value]) => value).join('; '),
+          emergencyName: text(form.emergencyName),
+          emergencyRelation: '',
+          emergencyNumber: text(form.emergencyMobile),
+        };
+      }
+    }
     addAudit(data, 'BOOKING_SUBMITTED', reference);
     rebuildStudentDirectory(data);
   });

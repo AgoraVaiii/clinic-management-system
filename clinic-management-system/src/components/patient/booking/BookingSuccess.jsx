@@ -25,8 +25,8 @@ export default function BookingSuccess({ request, onViewStatus, onBookAgain }) {
 
   return (
     <section className="success-panel" aria-live="polite">
-      <h3>Booking request created!</h3>
-      <p>Your consultation request is <strong>Pending</strong> review. Save this referral code; you will need it to view your booking status.</p>
+      <h3>Medical request submitted!</h3>
+      <p>Your consultation request is <strong>Pending</strong> review. Save this referral code; you will need it to view your request status.</p>
       <div className="code-show">{code}</div>
       <p>Request date: <strong>{new Date(request.submittedAt).toLocaleString()}</strong></p>
       <div className="actions" style={{ justifyContent: 'flex-start' }}>

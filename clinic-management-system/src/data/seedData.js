@@ -2,9 +2,9 @@
 // Extracted from the original CLINICIAN AND ADMIN PORTAL.html.
 
 export const seedRequests = [
-  {id:1,name:"Juan Dela Cruz",course:"BS Information Technology",year:"3rd Year",studentId:"2023-00125",classification:"NAS",concern:"Headache and dizziness",details:"Experiencing frequent headaches and dizziness since yesterday.",date:"2026-11-12",preferredTime:"09:00",history:[{date:"2026-08-15",bp:"120/80",temperature:"36.5 °C",purpose:"General checkup",height:"170 cm",weight:"65 kg"},{date:"2026-05-10",bp:"110/70",temperature:"37.0 °C",purpose:"Fever",height:"170 cm",weight:"65 kg"}]},
-  {id:2,name:"Maria Santos",course:"BS Nursing",year:"2nd Year",studentId:"2024-00451",classification:"Non-NAS",concern:"Medical consultation",details:"Requesting a consultation regarding a persistent cough.",date:"2026-11-12",preferredTime:"10:00",history:[{date:"2026-09-20",bp:"118/78",temperature:"36.8 °C",purpose:"Stomachache",height:"160 cm",weight:"54 kg"}]},
-  {id:3,name:"Pedro Garcia",course:"BS Psychology",year:"1st Year",studentId:"2025-00231",classification:"NAS",concern:"Minor injury",details:"Sustained a minor injury during a sports activity.",date:"2026-11-13",preferredTime:"13:00",history:[]}
+  {id:1,name:"Juan Dela Cruz",course:"BS Information Technology",year:"3rd Year",studentId:"23-0012-501",classification:"NAS",concern:"Headache and dizziness",details:"Experiencing frequent headaches and dizziness since yesterday.",date:"2026-11-12",preferredTime:"09:00",history:[{date:"2026-08-15",bp:"120/80",temperature:"36.5 °C",purpose:"General checkup",height:"170 cm",weight:"65 kg"},{date:"2026-05-10",bp:"110/70",temperature:"37.0 °C",purpose:"Fever",height:"170 cm",weight:"65 kg"}]},
+  {id:2,name:"Maria Santos",course:"BS Nursing",year:"2nd Year",studentId:"24-0045-102",classification:"Non-NAS",concern:"Medical consultation",details:"Requesting a consultation regarding a persistent cough.",date:"2026-11-12",preferredTime:"10:00",history:[{date:"2026-09-20",bp:"118/78",temperature:"36.8 °C",purpose:"Stomachache",height:"160 cm",weight:"54 kg"}]},
+  {id:3,name:"Pedro Garcia",course:"BS Psychology",year:"1st Year",studentId:"25-0023-103",classification:"NAS",concern:"Minor injury",details:"Sustained a minor injury during a sports activity.",date:"2026-11-13",preferredTime:"13:00",history:[]}
 ];
 export const seedRecords = [
  {date:"11/10/2026",name:"John Michael Santos",course:"BSIT",year:"1st Year",bp:"120/80",temperature:"36.5°C",height:"168 cm",weight:"62 kg",purpose:"Medical Checkup"},

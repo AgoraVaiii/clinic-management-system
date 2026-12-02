@@ -58,6 +58,22 @@ export default function PatientLookup() {
                     <div className="info-item" key={key}><label>{label}</label><p>{patient.profile?.[key] || 'Not recorded'}</p></div>
                   ))}
                 </div>
+                <h3 className="history-heading">Dental records</h3>
+                {state.dentalRecords?.filter((record) => record.studentId === patient.studentId).length ? (
+                  state.dentalRecords.filter((record) => record.studentId === patient.studentId).map((record) => (
+                    <div className="dental-record-card" key={record.id}>
+                      <strong>{record.date} {record.time}</strong>
+                      <p><b>Odontogram:</b> {record.odontogram?.join(', ') || 'No teeth marked'}</p>
+                      <div className="dental-record-teeth">
+                        {record.teeth?.map((tooth) => (
+                          <p key={tooth.number}><b>Tooth {tooth.number}:</b> {tooth.remark || 'No remarks'}</p>
+                        ))}
+                      </div>
+                    </div>
+                  ))
+                ) : (
+                  <div className="empty">No dental records found.</div>
+                )}
                 <div className="actions">
                   <button type="button" className="approve" onClick={() => setEditingProfile(true)}>Edit medical history</button>
                   <button type="button" className="neutral" onClick={() => setAddingVisit(true)}>Add visit</button>

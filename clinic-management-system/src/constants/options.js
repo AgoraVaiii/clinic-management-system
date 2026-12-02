@@ -7,11 +7,8 @@ export const COURSE_FILTERS = ['BSIT', 'BSBA', 'BSHM', 'BSED', 'BSCRIM'];
 /** Clinician views in tab order. `tag` is shown in the header. */
 export const CLINIC_VIEWS = [
   { key: 'dashboard', label: 'Consultation Dashboard', icon: '▦', tag: 'CLINIC DASHBOARD' },
-  { key: 'history', label: 'Consultation History', icon: '◷', tag: 'CONSULTATION HISTORY' },
-  { key: 'students', label: 'Students', tag: 'STUDENTS' },
   { key: 'logs', label: 'Census & Logs', tag: 'CENSUS & LOGS' },
   { key: 'lookup', label: 'Patient Lookup', tag: 'PATIENT LOOKUP' },
-  { key: 'records', label: 'Student Medical Records', icon: '▤', tag: 'STUDENT RECORDS' },
   { key: 'dental', label: 'Dental Examination', tag: 'DENTAL EXAMINATION' },
 ];
 
@@ -24,13 +21,24 @@ export const CASE_CATEGORIES = ['Dog bite', 'Influenza', 'Psychological concern'
 
 /** Patient medical history fields (Patient Lookup). */
 export const PROFILE_FIELDS = {
-  history: 'Past medical history',
-  allergies: 'Food / medication allergies',
-  medications: 'Maintenance medications',
-  fainting: 'History of fainting',
-  asthma: 'Asthma',
-  menarche: 'Age at first menstruation',
-  menstrualPain: 'Lower abdominal / menstrual pain',
+  age: 'Age',
+  address: 'Address',
+  birthdate: 'Birthdate',
+  courseYear: 'Course and year',
+  status: 'Status',
+  sex: 'Sex',
+  height: 'Height',
+  weight: 'Weight',
+  bmi: 'BMI',
+  bloodType: 'Blood type',
+  medicalHistory: 'Medical history',
+  maintenanceMedications: 'Maintenance medications',
+  hospitalization: 'Hospitalization / surgical procedure',
+  immunization: 'Immunization',
+  immunizationDate: 'Date given',
+  emergencyName: 'Emergency contact person',
+  emergencyRelation: 'Emergency contact relation',
+  emergencyNumber: 'Emergency contact number',
 };
 
 /** Services a patient can request on /patient. */

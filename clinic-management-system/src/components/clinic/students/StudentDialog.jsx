@@ -24,7 +24,7 @@ function StudentForm({ student, onClose }) {
       <h2 id="studentDialogTitle">{student ? 'Edit Student' : 'Add Student'}</h2>
       <p className="notice">Fictional demonstration data only.</p>
       <div className="record-form-grid">
-        <label>Student ID <input value={values.studentId} onChange={set('studentId')} required maxLength={40} readOnly={!!student} /></label>
+        <label>Student ID <input value={values.studentId} onChange={set('studentId')} required maxLength={12} pattern="\d{2}-\d{4}-\d{3}" placeholder="22-1312-451" readOnly={!!student} /></label>
         <label>Full Name <input value={values.name} onChange={set('name')} required maxLength={120} /></label>
         <label>Course <input value={values.course} onChange={set('course')} required maxLength={100} list="studentCoursesList" /></label>
         <label>
