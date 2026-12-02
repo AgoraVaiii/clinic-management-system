@@ -23,7 +23,6 @@ export default function StudentHistory({ student }) {
                 ['STUDENT ID', student.studentId],
                 ['COURSE', student.course],
                 ['YEAR LEVEL', student.year],
-                ['CLASSIFICATION', student.classification || 'Not specified'],
               ].map(([label, value]) => (
                 <div className="info-item" key={label}>
                   <label>{label}</label>

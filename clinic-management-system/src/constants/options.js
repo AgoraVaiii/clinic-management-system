@@ -55,7 +55,7 @@ export const BOOKING_SERVICE_OPTIONS = [
 export const EMPTY_BOOKING = {
   visitorType: 'Student',
   name: '', studentId: '', facultyId: '', guestRelation: '', department: '',
-  course: '', year: '', classification: 'Not specified',
+  course: '', year: '',
   faintingHistory: '', asthmaHistory: '', medicalConditions: '', maintenanceMedication: '', medicationDetails: '',
   hasFoodAllergy: '', hasMedicationAllergy: '', allergyDetails: '', menstruationAge: '', menstrualPain: '', otherHealthInfo: '',
   serviceType: '', concern: '', details: '',

@@ -47,15 +47,6 @@ export default function PersonalInfoFields({ values, setField }) {
                 {YEARS.map((y) => <option key={y}>{y}</option>)}
               </select>
             </div>
-            <div className="field">
-              <label htmlFor="classification">Student Classification</label>
-              <select {...bind('classification')}>
-                <option value="Not specified">Not specified</option>
-                <option>NAS</option>
-                <option>Non-NAS</option>
-              </select>
-              <span className="hint">Choose the classification provided by your school.</span>
-            </div>
           </>
         )}
 

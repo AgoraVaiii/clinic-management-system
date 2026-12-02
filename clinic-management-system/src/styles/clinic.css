@@ -234,10 +234,12 @@
 .clinic-app .dental-patient-matches button { background: #edf3f5; color: #294553; }
 .clinic-app .dental-patient-matches button.active { background: #087e83; color: #fff; }
 .clinic-app .dental-selected-patient { margin: 10px 0 0 !important; }
-.clinic-app .dental-tooth-remark { width: 100%; display: grid; grid-template-columns: 70px 1fr; gap: 6px; align-items: center; }
-.clinic-app .dental-tooth-remark input { min-width: 0; border: 1px solid #c5d3dd; border-radius: 7px; padding: 9px; font-size: 12px; }
+.clinic-app .dental-remarks-label { display: block; margin-top: 14px; font-weight: bold; }
+.clinic-app .dental-remarks { width: 100%; min-height: 90px; resize: vertical; border: 1px solid #c5d3dd; border-radius: 7px; padding: 10px; margin-top: 7px; }
 .clinic-app .dental-record-card { border: 1px solid #dce5ea; border-radius: 8px; padding: 12px; margin: 8px 0; background: #fbfcfd; }
 .clinic-app .dental-record-card p { margin: 5px 0; }
+.clinic-app .dental-record-chart { max-width: 360px; }
+.clinic-app .dental-record-remarks { border-top: 1px solid #dce5ea; margin-top: 8px; padding-top: 10px; }
 
 /* ---------- animations ---------- */
 @keyframes panelEnter { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }

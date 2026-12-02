@@ -166,7 +166,7 @@ export async function saveVisitMeta(recordId, meta) {
   });
 }
 
-export async function saveDentalRecord(studentId, teeth) {
+export async function saveDentalRecord(studentId, teeth, remarks = '') {
   if (!studentId) return fail('Select a student first.');
   if (!Array.isArray(teeth) || !teeth.length) return fail('Mark at least one tooth before adding the dental record.');
   return commitChange((data) => {
@@ -178,8 +178,9 @@ export async function saveDentalRecord(studentId, teeth) {
       name: student.name,
       date: todayIso(),
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false }),
-      teeth: teeth.map((tooth) => ({ number: tooth.number, remark: String(tooth.remark || '').trim() })),
-      odontogram: teeth.map((tooth) => tooth.number),
+      teeth: teeth.map((number) => ({ number })),
+      odontogram: [...teeth],
+      remarks: String(remarks || '').trim(),
     };
     data.dentalRecords.unshift(entry);
     addAudit(data, 'DENTAL_RECORD_CREATED', `${studentId} teeth ${teeth.map((t) => t.number).join(', ')}`);

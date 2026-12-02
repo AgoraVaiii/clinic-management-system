@@ -45,7 +45,6 @@ export default function AboutTheForms({ selection, onSelectionChange, defaultSel
           <Info label="STUDENT ID" value={student.studentId} />
           <Info label="COURSE / DEPARTMENT" value={student.course} />
           <Info label="YEAR LEVEL" value={student.year} />
-          <Info label="CLASSIFICATION" value={student.classification || 'Not specified'} />
           {student.visitorType && <Info label="APPLICANT TYPE" value={student.visitorType} />}
           {student.serviceType && <Info label="SERVICE REQUESTED" value={student.serviceType} />}
           {isRequest ? (

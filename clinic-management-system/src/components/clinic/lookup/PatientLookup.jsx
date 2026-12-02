@@ -5,6 +5,8 @@ import VisitTable from '../logs/VisitTable';
 import RecordDialog from '../records/RecordDialog';
 import ProfileDialog from './ProfileDialog';
 import { PROFILE_FIELDS } from '../../../constants/options';
+import jawImage from '../../../assets/dental-jaw.png';
+import { DENTAL_TEETH } from '../../../constants/dental';
 
 /** "Patient Lookup" view: find a patient by ID or surname and see their full record. */
 export default function PatientLookup() {
@@ -48,7 +50,7 @@ export default function PatientLookup() {
             {patient ? (
               <>
                 <div className="info-grid">
-                  {Object.entries({ Name: patient.name, 'Patient ID': patient.studentId, Program: patient.course, Year: patient.year, Classification: patient.classification }).map(([label, value]) => (
+                  {Object.entries({ Name: patient.name, 'Patient ID': patient.studentId, Program: patient.course, Year: patient.year }).map(([label, value]) => (
                     <div className="info-item" key={label}><label>{label}</label><p>{value || 'Not recorded'}</p></div>
                   ))}
                 </div>
@@ -63,11 +65,20 @@ export default function PatientLookup() {
                   state.dentalRecords.filter((record) => record.studentId === patient.studentId).map((record) => (
                     <div className="dental-record-card" key={record.id}>
                       <strong>{record.date} {record.time}</strong>
-                      <p><b>Odontogram:</b> {record.odontogram?.join(', ') || 'No teeth marked'}</p>
-                      <div className="dental-record-teeth">
-                        {record.teeth?.map((tooth) => (
-                          <p key={tooth.number}><b>Tooth {tooth.number}:</b> {tooth.remark || 'No remarks'}</p>
-                        ))}
+                      <svg className="jaw-chart dental-record-chart" viewBox="0 0 547 719" aria-label={`Odontogram for ${record.date}`}>
+                        <image width="547" height="719" href={jawImage} />
+                        <g>
+                          {DENTAL_TEETH.map(({ n, x, y, rx, ry, r }) => (
+                            <ellipse
+                              key={n}
+                              className={`jaw-tooth ${record.odontogram?.includes(n) ? 'active' : ''}`}
+                              cx={x} cy={y} rx={rx} ry={ry} transform={`rotate(${r} ${x} ${y})`}
+                            />
+                          ))}
+                        </g>
+                      </svg>
+                      <div className="dental-record-remarks">
+                        <b>Remarks:</b> {record.remarks || 'No remarks'}
                       </div>
                     </div>
                   ))
