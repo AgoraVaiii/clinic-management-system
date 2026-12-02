@@ -4,6 +4,7 @@ import { downloadFile } from '../../../utils/format';
 import { useClinicState } from '../../../services/clinicStore';
 import { saveDentalRecord } from '../../../services/clinicService';
 import { DENTAL_TEETH, DENTAL_TYPES } from '../../../constants/dental';
+import Modal from '../../common/Modal';
 
 const typeOf = (n) => DENTAL_TYPES[n % 10 <= 2 ? 0 : n % 10 === 3 ? 1 : n % 10 <= 5 ? 2 : 3];
 
@@ -14,6 +15,8 @@ export default function DentalExamination() {
   const [patientId, setPatientId] = useState('');
   const [selected, setSelected] = useState(() => new Set());
   const [remarks, setRemarks] = useState('');
+  const [successOpen, setSuccessOpen] = useState(false);
+  const [savedPatientName, setSavedPatientName] = useState('');
   const [entry, setEntry] = useState('');
   const [message, setMessage] = useState('');
   const inputRef = useRef(null);
@@ -65,6 +68,8 @@ export default function DentalExamination() {
     const result = await saveDentalRecord(patient.studentId, sorted, remarks);
     if (!result.ok) return setMessage(result.error);
     setMessage(`Dental record added for ${patient.name}.`);
+    setSavedPatientName(patient.name);
+    setSuccessOpen(true);
   }
 
   const sorted = [...selected.keys()].sort((a, b) => a - b);
@@ -126,6 +131,13 @@ export default function DentalExamination() {
                 <span key={name}><i className="dental-dot" style={{ '--c': color }} />{name}</span>
               ))}
             </div>
+            <Modal open={successOpen} onClose={() => setSuccessOpen(false)} className="narrow" labelledBy="dentalRecordAddedTitle">
+              <h2 id="dentalRecordAddedTitle">Dental Record Added</h2>
+              <p>The dental examination for <strong>{savedPatientName}</strong> has been recorded successfully.</p>
+              <div className="actions">
+                <button type="button" className="approve" onClick={() => setSuccessOpen(false)}>OK</button>
+              </div>
+            </Modal>
           </section>
           <aside className="dental-panel">
             <h2>Quick entry</h2>

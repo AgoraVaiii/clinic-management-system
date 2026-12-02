@@ -16,6 +16,7 @@
 }
 .clinic-app,
 .clinic-app * { margin: 0; padding: 0; font-family: Arial, sans-serif; }
+.clinic-app { padding: 24px; }
 
 /* ---------- layout ---------- */
 .clinic-app .container { max-width: 1500px; margin: auto; }
@@ -240,6 +241,26 @@
 .clinic-app .dental-record-card p { margin: 5px 0; }
 .clinic-app .dental-record-chart { max-width: 360px; }
 .clinic-app .dental-record-remarks { border-top: 1px solid #dce5ea; margin-top: 8px; padding-top: 10px; }
+.clinic-app .dental-open-button { margin-top: 4px; }
+.clinic-app .dental-record-browser { margin-top: 22px; }
+.clinic-app .dental-record-list { display: grid; gap: 8px; margin-bottom: 12px; }
+.clinic-app .dental-record-date { width: 100%; min-height: 86px; display: flex; justify-content: space-between; align-items: center; gap: 20px; border: 1px solid #d7e0ec; background: #f5f6f7; color: #27384c; border-radius: 10px; padding: 20px 26px; text-align: left; }
+.clinic-app .dental-record-date-main { display: grid; gap: 7px; }
+.clinic-app .dental-record-date-main strong { font-size: 15px; }
+.clinic-app .dental-record-date-main span { color: #657384; font-size: 12px; font-weight: normal; }
+.clinic-app .dental-record-date span { color: #657384; font-size: 11px; }
+.clinic-app .dental-record-date.active { border-color: #087e83; background: #eef8f8; }
+.clinic-app .dental-selected-teeth { margin: 10px 0; }
+.clinic-app .clinic-dialog.dental-record-dialog { width: min(1100px, calc(100vw - 48px)); max-width: 1100px; max-height: calc(100vh - 48px); overflow-y: auto; padding: 36px; }
+.clinic-app .dental-record-dialog h2 { font-size: 25px; margin-bottom: 10px; }
+.clinic-app .dental-record-dialog > .notice { margin: 0; font-size: 13px; }
+.clinic-app .dental-record-heading { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; font-size: 16px; }
+.clinic-app .dental-record-heading span,
+.clinic-app .dental-record-count { color: #087e83; font-size: 13px; font-weight: bold; white-space: nowrap; }
+.clinic-app .dental-record-card { padding: 24px; margin-top: 16px; }
+.clinic-app .dental-record-chart { max-width: 520px; margin: 20px auto; }
+.clinic-app .dental-record-remarks { padding-top: 18px; margin-top: 14px; font-size: 14px; line-height: 1.65; }
+.clinic-app .dental-record-dialog .actions { margin-top: 22px; }
 
 /* ---------- animations ---------- */
 @keyframes panelEnter { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
