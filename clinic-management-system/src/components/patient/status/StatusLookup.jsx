@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useClinicState } from '../../../services/clinicStore';
-import { lookupReferral, DEMO_CODES } from '../../../services/clinicService';
+import { lookupReferral } from '../../../services/clinicService';
 import StatusResult from './StatusResult';
 
 /**
@@ -33,11 +33,6 @@ export default function StatusLookup({ initialCode = '' }) {
           <button className="btn secondary" type="button" onClick={() => { setInput(''); setCheckedCode(null); }}>Clear</button>
         </div>
       </form>
-      <div className="demo">
-        <div className="demo-label">Demo referral codes · Click to try a status:</div>
-        <button type="button" onClick={() => check(DEMO_CODES.pending)}>{DEMO_CODES.pending} · Pending</button>
-        <button type="button" onClick={() => check(DEMO_CODES.accepted)}>{DEMO_CODES.accepted} · Accepted</button>
-      </div>
       <div aria-live="polite">{checkedCode !== null && <StatusResult found={lookupReferral(checkedCode)} />}</div>
     </>
   );

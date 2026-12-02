@@ -32,8 +32,7 @@ export default function ConsultationDashboard() {
         </div>
       </main>
       <p className="notice">
-        DEMO ONLY — All records are fictional. Changes use browser-only demo transactions and are saved in
-        localStorage, which is not secure medical data storage. Never enter real patient or student health information.
+        DEMO ONLY — The staff sign-in is still browser-only. State saves to Supabase only when the local Spring API is configured; do not use real patient data until server authentication and access controls are added.
       </p>
     </section>
   );

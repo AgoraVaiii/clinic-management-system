@@ -1,0 +1,7 @@
+backend/target/
+backend/.env
+backend/.maven-cache/
+clinic-management-system/.env
+clinic-management-system/node_modules/
+clinic-management-system/dist/
+clinic-management-system/.npm-cache/

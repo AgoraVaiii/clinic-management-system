@@ -1,20 +1,32 @@
 import { useState } from 'react';
-import { useClinicState } from '../../../services/clinicStore';
+import { BACKEND_ENABLED, seedTestRecords, useClinicState } from '../../../services/clinicStore';
 import { toIso } from '../../../utils/format';
 import RecordDialog from './RecordDialog';
 import { COURSE_FILTERS, YEAR_LEVELS } from '../../../constants/options';
 
 const PER_PAGE = 8;
 
-/**
- * "Student Medical Records" view: searchable, paginated table with add/edit.
- * Props: initialSearch (optional) — e.g. a student ID when opened from the Students view.
- */
 export default function MedicalRecords({ initialSearch = '' }) {
   const { medicalRecords } = useClinicState();
   const [filters, setFilters] = useState({ search: initialSearch, course: '', year: '', from: '', to: '' });
   const [page, setPage] = useState(1);
-  const [dialog, setDialog] = useState(null); // { mode: 'create' } | { mode: 'edit', record }
+  const [dialog, setDialog] = useState(null);
+  const [seeding, setSeeding] = useState(false);
+  const [seedMessage, setSeedMessage] = useState('');
+
+  const handleSeed = async () => {
+    setSeeding(true);
+    setSeedMessage('');
+    const result = await seedTestRecords();
+    setSeeding(false);
+    if (result.ok) {
+      setFilters({ search: '', course: '', year: '', from: '', to: '' });
+      setPage(1);
+      setSeedMessage('Added 1,000 fictional test records. Existing non-test records were kept.');
+    } else {
+      setSeedMessage(result.error);
+    }
+  };
 
   const setFilter = (key) => (e) => {
     setFilters((f) => ({ ...f, [key]: e.target.value }));
@@ -49,6 +61,9 @@ export default function MedicalRecords({ initialSearch = '' }) {
         </div>
         <div className="records-toolbar">
           <button type="button" className="approve" onClick={() => setDialog({ mode: 'create' })}>+ Add Medical Record</button>
+          <button type="button" className="neutral" onClick={handleSeed} disabled={!BACKEND_ENABLED || seeding}>
+            {seeding ? 'Generating…' : 'Generate 1,000 Fictional Test Records'}
+          </button>
           <div className="records-filters">
             <input type="search" placeholder="Search by student name, ID, or purpose..." aria-label="Search student medical records" value={filters.search} onChange={setFilter('search')} />
             <select value={filters.course} onChange={setFilter('course')} aria-label="Filter by course">
@@ -63,6 +78,8 @@ export default function MedicalRecords({ initialSearch = '' }) {
             <label className="date-label">To <input type="date" value={filters.to} onChange={setFilter('to')} aria-label="Medical records to date" /></label>
           </div>
           <div className="records-summary">{filtered.length} matching record{filtered.length === 1 ? '' : 's'}</div>
+          {seedMessage && <p className="notice" role="status">{seedMessage}</p>}
+          {!BACKEND_ENABLED && <p className="notice">Connect the Spring Boot API to generate and store the 1,000 test records in Supabase.</p>}
         </div>
         <div className="records-table-wrap">
           <table className="records-table">
@@ -74,7 +91,8 @@ export default function MedicalRecords({ initialSearch = '' }) {
                 pageRows.map((r) => (
                   <tr key={r.id}>
                     <td>{r.date}</td><td>{r.name}</td><td>{r.course}</td><td>{r.year}</td><td>{r.bp}</td>
-                    <td>{r.temperature}</td><td>{r.height}</td><td>{r.weight}</td><td>{r.purpose}</td>
+                    <td>{r.temperature}</td><td>{r.height}</td><td>{r.weight}</td>
+                    <td>{r.testData ? <strong>TEST DATA · </strong> : null}{r.purpose}</td>
                     <td><button type="button" className="neutral" onClick={() => setDialog({ mode: 'edit', record: r })}>Edit</button></td>
                   </tr>
                 ))
@@ -85,15 +103,14 @@ export default function MedicalRecords({ initialSearch = '' }) {
           </table>
         </div>
         <div className="pagination">
-          <p>{filtered.length ? `Showing ${start + 1}–${Math.min(start + PER_PAGE, filtered.length)} of ${filtered.length} records` : 'No matching records'}</p>
+          <p>{filtered.length ? <>Showing {start + 1}–{Math.min(start + PER_PAGE, filtered.length)} of {filtered.length} records</> : 'No matching records'}</p>
           <div className="page-actions">
             <button type="button" disabled={current <= 1} onClick={() => setPage(current - 1)}>Previous</button>
             <button type="button" disabled={current >= totalPages} onClick={() => setPage(current + 1)}>Next</button>
           </div>
         </div>
         <p className="notice">
-          Demo records saved locally in this browser only. A real deployment requires authenticated, authorized access
-          to a secure server/database with audit logging and backups.
+          Fictional test rows are visibly marked. Do not enter real patient information until authentication and access controls are configured.
         </p>
       </section>
       <RecordDialog open={!!dialog} mode={dialog?.mode} record={dialog?.record} onClose={() => setDialog(null)} />

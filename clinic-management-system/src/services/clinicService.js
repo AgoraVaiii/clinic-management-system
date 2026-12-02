@@ -172,8 +172,6 @@ export async function saveVisitMeta(recordId, meta) {
 
 // ---------------------------------------------------------------- patient side
 
-export const DEMO_CODES = { pending: 'DEMO-PENDING-2026', accepted: 'DEMO-ACCEPTED-2026' };
-
 function newReferralCode() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const bytes = new Uint8Array(16);
@@ -183,7 +181,7 @@ function newReferralCode() {
 }
 
 function knownCodes(data) {
-  const codes = new Set(Object.values(DEMO_CODES));
+  const codes = new Set();
   for (const list of ['requests', 'queue', 'consultations'])
     for (const row of data[list]) if (row.externalRequestId) codes.add(row.externalRequestId);
   return codes;
@@ -203,7 +201,7 @@ export async function submitBooking(form) {
     return fail('Please complete all required information.');
 
   let request;
-  const result = commitChange((data) => {
+  const result = await commitChange((data) => {
     const known = knownCodes(data);
     let reference = '';
     for (let tries = 0; tries < 20 && (!reference || known.has(reference)); tries++) reference = newReferralCode();
@@ -255,23 +253,6 @@ export function lookupReferral(rawCode) {
   for (const [list, status] of [['requests', 'Pending'], ['queue', 'Accepted'], ['consultations', null]]) {
     const row = state[list].find((x) => String(x.externalRequestId || '').toUpperCase() === code);
     if (row) return { record: row, status: status || row.status || 'Completed' };
-  }
-  if (code === DEMO_CODES.pending)
-    return { record: { externalRequestId: code, visitorType: 'Student', name: 'Demo Student' }, status: 'Pending' };
-  if (code === DEMO_CODES.accepted) {
-    const d = new Date();
-    d.setDate(d.getDate() + 3);
-    return {
-      record: {
-        externalRequestId: code,
-        visitorType: 'Guest',
-        name: 'Demo Guest',
-        assignedDate: d.toLocaleDateString('en-CA'),
-        assignedTime: '09:30',
-        remarks: 'Please arrive 10 minutes early and proceed to the clinic reception.',
-      },
-      status: 'Accepted',
-    };
   }
   return null;
 }

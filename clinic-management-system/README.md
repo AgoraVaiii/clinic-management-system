@@ -2,8 +2,7 @@
 
 React + Vite conversion of `PATIENT SIDE.html` and `CLINICIAN AND ADMIN PORTAL.html`.
 
-> **Prototype only.** Data is saved in the browser's `localStorage`. This is not secure
-> medical-record storage. Use fictional data only.
+> **Prototype only.** Without backend configuration, data is saved in this browser. With the Spring API configured, shared clinic state is stored in Supabase. Staff sign-in remains a demo and the app is not ready for real patient information.
 
 ## Run it
 
@@ -24,7 +23,6 @@ npm run lint
 | `/sample` | A blank page you edit to try any component (testing only) |
 
 Demo staff accounts: `admin` / `123456` and `clinician` / `123456`.
-Demo referral codes: `DEMO-PENDING-2026`, `DEMO-ACCEPTED-2026`.
 
 `/patient` and `/clinic` share one data store, so a booking made on `/patient` shows up in the
 clinician's **Request** list, and confirming it there changes the patient's status to *Accepted*.
@@ -66,27 +64,47 @@ src/
     patient/        HomeChoices, booking/*, status/*
     common/         Modal (<dialog> wrapper), Scopes
   services/
-    clinicStore.js    the data (localStorage) + useClinicState() hook
+    clinicStore.js    shared state (browser storage or Spring/Supabase) + useClinicState() hook
     clinicService.js  actions: confirm, decline, complete, save record, submit booking, lookup...
     staffStore.js     staff accounts and login session
   constants/        shared option lists
-  data/seedData.js  fictional sample data
+  data/seedData.js  empty startup seeds; test rows generated on demand
   styles/           patient.css (.patient-app) and clinic.css (.clinic-app)
   sandbox/          /sandbox component gallery
 ```
 
-## Connecting a real backend later
+## Spring Boot + Supabase test setup
 
-Components never touch `localStorage` directly. They only call:
+The React clinic app reads and writes shared clinic state through a local Spring Boot API when VITE_API_BASE_URL is set. Spring stores that state as JSONB in Supabase Postgres. The Medical Records page can add 1,000 clearly marked fictional test rows while keeping non-test records.
 
-- `useClinicState()` to read data, and
-- the async functions in `services/clinicService.js` / `services/staffStore.js` to change it.
+### 1. Create or choose a Supabase project
 
-To move to a server (e.g. Spring Boot + PostgreSQL), replace the bodies of those functions with
-`fetch()` calls to your API and load data from the API instead of `localStorage`. Each action
-already returns a Promise of `{ ok, error }`, so the components should need few or no changes.
-Login must move to the server too (hashed passwords, sessions/JWT, role checks on every endpoint).
+In the Supabase dashboard, open Connect and copy a PostgreSQL connection option. For a long-running local Spring backend, use Direct if your network supports IPv6, or Session pooler if it is IPv4-only. Do not put a service-role/API key in the React app.
 
+### 2. Start the Spring API
+
+Open a VS Code terminal in the repository backend folder. Set the connection values from Supabase (replace the examples):
+
+    $env:SUPABASE_JDBC_URL="jdbc:postgresql://YOUR_HOST:5432/postgres?sslmode=require"
+    $env:SUPABASE_DB_USER="postgres"
+    $env:SUPABASE_DB_PASSWORD="YOUR_DATABASE_PASSWORD"
+    .\mvnw.cmd spring-boot:run
+
+For the shared session pooler, copy its exact host and use the pooler username shown by Supabase (usually postgres.PROJECT_REF). The database password belongs only in the backend terminal environment. Flyway creates the clinic_state table on first start.
+
+### 3. Start the React app
+
+Open a second terminal in clinic-management-system (the folder containing this README), then run:
+
+    Copy-Item .env.example .env
+    npm install
+    npm run dev
+
+Open the local Vite URL, sign in to the prototype clinic portal, then open Student Medical Records and select Generate 1,000 Fictional Test Records. The synthetic rows use TEST-0001 IDs and are marked TEST DATA. Repeating the action replaces prior generated test rows and keeps other records.
+
+### Important limits
+
+This is a local integration and data-volume trial. The API binds to 127.0.0.1; it has no server authentication yet, and the existing staff login is still a browser-only prototype. Do not expose this API to the internet or use real patient data. Production use needs authenticated server-side roles, row-level access, audit protections, and a reviewed relational schema.
 ## Deploying to Vercel
 
 `vercel.json` rewrites every path to `index.html`, so `/patient` and `/clinic` work on refresh.
