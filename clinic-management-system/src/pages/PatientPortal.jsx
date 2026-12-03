@@ -22,15 +22,7 @@ export default function PatientPortal() {
         {panel === 'home' && <HomeChoices onBook={() => go('booking')} onTrack={() => go('viewing')} />}
         {panel === 'booking' && <BookingPanel onBack={() => go('home')} onViewStatus={(code) => go('viewing', code)} />}
         {panel === 'viewing' && <StatusPanel key={statusCode} initialCode={statusCode} onBack={() => go('home')} />}
-        <div className="note">
-          <strong>Demonstration only:</strong> This is the patient-facing prototype only; clinician review, diagnosis,
-          vital signs, and queue processing belong in the clinician portal at <code>/clinic</code>. Requests are
-          stored locally in this browser. Patient ID entry is captured for identification, but automatic retrieval of
-          existing medical records requires backend integration. Cross-device synchronization and secure medical-record
-          storage also require a protected backend. Use fictional/sample information only.
-        </div>
       </main>
-      <p className="footer">Patient Portal · Clinic Requests and Tracking</p>
     </PatientScope>
   );
 }
