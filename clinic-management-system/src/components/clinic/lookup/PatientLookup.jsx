@@ -49,7 +49,7 @@ export default function PatientLookup() {
 
   const openDentalRecords = () => {
     setDentalOpen(true);
-    setSelectedDentalId(dentalRecords.length === 1 ? dentalRecords[0].id : null);
+    setSelectedDentalId(dentalRecords[0]?.id || null);
   };
 
   const selectPatient = (studentId) => {
@@ -163,7 +163,7 @@ export default function PatientLookup() {
                             </>
                           ) : (
                             <tr>
-                              {['Date', 'Time', 'Patient ID', 'Name', 'Program', 'Reason', 'Service', 'Category', 'BP', 'Temperature', 'Height', 'Weight', 'Diagnosis', 'Physician', 'Assistance', 'Action'].map((heading) => (
+                              {['Date', 'Time', 'Patient ID', 'Name', 'Program', 'Reason', 'Service', 'Category', 'BP', 'Temperature', 'Height', 'Weight', 'Diagnosis', 'Physician', 'Assistance'].map((heading) => (
                                 <th key={heading}>{heading}</th>
                               ))}
                             </tr>
@@ -203,11 +203,10 @@ export default function PatientLookup() {
                                 <td>{record.impression || record.diagnosis || 'Not recorded'}</td>
                                 <td>{record.doctor || record.physician || 'Not recorded'}</td>
                                 <td>{record.assistance || record.remarks || 'Not recorded'}</td>
-                                <td><button type="button" className="neutral">Document visit</button></td>
                               </tr>
                             ))
                           ) : (
-                            <tr><td colSpan={studentRecordOpen ? 12 : 16} className="empty">No visits recorded.</td></tr>
+                            <tr><td colSpan={studentRecordOpen ? 12 : 15} className="empty">No visits recorded.</td></tr>
                           )}
                         </tbody>
                       </table>
@@ -238,10 +237,15 @@ export default function PatientLookup() {
           <button type="button" className="neutral" onClick={() => setDeleteOpen(false)}>Cancel</button>
         </div>
       </Modal>
-      <Modal open={dentalOpen} onClose={() => setDentalOpen(false)} className="dental-record-dialog" labelledBy="patientDentalRecordsTitle">
+      <Modal
+        open={dentalOpen}
+        onClose={() => setDentalOpen(false)}
+        className={`dental-record-dialog ${dentalRecords.length > 1 ? 'has-multiple-records' : 'single-dental-record'}`}
+        labelledBy="patientDentalRecordsTitle"
+      >
         <h2 id="patientDentalRecordsTitle">Dental Records</h2>
         <p className="notice">{patient?.name} · {patient?.studentId}</p>
-        <div className="dental-record-browser">
+        <div className={`dental-record-browser ${dentalRecords.length > 1 ? 'multiple' : 'single'}`}>
           {dentalRecords.length > 1 && (
             <div className="dental-record-list" aria-label="Dental examinations">
               {dentalRecords.map((record) => (
@@ -260,37 +264,39 @@ export default function PatientLookup() {
               ))}
             </div>
           )}
-          {(dentalRecords.length === 1 ? dentalRecords[0] : selectedDentalRecord) && (() => {
-            const record = dentalRecords.length === 1 ? dentalRecords[0] : selectedDentalRecord;
-            return (
-              <div className="dental-record-card" key={record.id}>
-                <div className="dental-record-heading">
-                  <strong>Dental Examination · {record.date} {record.time}</strong>
-                  <span>{record.odontogram?.length || 0} teeth selected</span>
+          <div className="dental-record-detail" aria-live="polite">
+            {(dentalRecords.length === 1 ? dentalRecords[0] : selectedDentalRecord) && (() => {
+              const record = dentalRecords.length === 1 ? dentalRecords[0] : selectedDentalRecord;
+              return (
+                <div className={`dental-record-card ${dentalRecords.length === 1 ? 'single' : ''}`} key={record.id}>
+                  <div className="dental-record-heading">
+                    <strong>Dental Examination · {record.date} {record.time}</strong>
+                    <span>{record.odontogram?.length || 0} teeth selected</span>
+                  </div>
+                  <div className="dental-selected-teeth">
+                    <b>Marked teeth:</b>{' '}
+                    {record.odontogram?.length ? record.odontogram.join(', ') : 'No teeth marked'}
+                  </div>
+                  <svg className="jaw-chart dental-record-chart" viewBox="0 0 547 719" aria-label={`Odontogram for ${record.date}`}>
+                    <image width="547" height="719" href={jawImage} />
+                    <g>
+                      {DENTAL_TEETH.map(({ n, x, y, rx, ry, r }) => (
+                        <ellipse
+                          key={n}
+                          className={`jaw-tooth ${record.odontogram?.includes(n) ? 'active' : ''}`}
+                          style={{ '--c': dentalTypeForTooth(n)[1] }}
+                          cx={x} cy={y} rx={rx} ry={ry} transform={`rotate(${r} ${x} ${y})`}
+                        />
+                      ))}
+                    </g>
+                  </svg>
+                  <div className="dental-record-remarks">
+                    <b>Remarks:</b> {record.remarks || 'No remarks'}
+                  </div>
                 </div>
-                <div className="dental-selected-teeth">
-                  <b>Marked teeth:</b>{' '}
-                  {record.odontogram?.length ? record.odontogram.join(', ') : 'No teeth marked'}
-                </div>
-                <svg className="jaw-chart dental-record-chart" viewBox="0 0 547 719" aria-label={`Odontogram for ${record.date}`}>
-                  <image width="547" height="719" href={jawImage} />
-                  <g>
-                    {DENTAL_TEETH.map(({ n, x, y, rx, ry, r }) => (
-                      <ellipse
-                        key={n}
-                        className={`jaw-tooth ${record.odontogram?.includes(n) ? 'active' : ''}`}
-                        style={{ '--c': dentalTypeForTooth(n)[1] }}
-                        cx={x} cy={y} rx={rx} ry={ry} transform={`rotate(${r} ${x} ${y})`}
-                      />
-                    ))}
-                  </g>
-                </svg>
-                <div className="dental-record-remarks">
-                  <b>Remarks:</b> {record.remarks || 'No remarks'}
-                </div>
-              </div>
-            );
-          })()}
+              );
+            })()}
+          </div>
         </div>
         <div className="actions">
           <button type="button" className="neutral" onClick={() => setDentalOpen(false)}>Close</button>

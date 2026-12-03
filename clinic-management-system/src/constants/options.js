@@ -51,6 +51,11 @@ export const BOOKING_SERVICE_OPTIONS = [
   'Other clinic service',
 ];
 
+const HEALTH_ANSWER_DEFAULTS = Object.fromEntries([
+  ...Array.from({ length: 14 }, (_, index) => [`diagnosis${index + 1}`, 'No']),
+  ...Array.from({ length: 9 }, (_, index) => [`healthQuestion${index + 2}`, 'No']),
+]);
+
 /** Empty booking form values. */
 export const EMPTY_BOOKING = {
   visitorType: 'Student',
@@ -58,6 +63,9 @@ export const EMPTY_BOOKING = {
   course: '', year: '',
   hasVisitedClinic: false,
   emergencyRelation: '',
+  ...HEALTH_ANSWER_DEFAULTS,
+  truthfulAnswers: '',
+  reportChanges: '',
   firstVisitProfile: {
     address: '', birthdate: '', age: '', status: '', sex: '', bloodType: '',
     immunization: '',

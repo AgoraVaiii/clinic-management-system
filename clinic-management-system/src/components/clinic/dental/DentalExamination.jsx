@@ -1,6 +1,5 @@
 import { useRef, useState } from 'react';
 import jawImage from '../../../assets/dental-jaw.png';
-import { downloadFile } from '../../../utils/format';
 import { useClinicState } from '../../../services/clinicStore';
 import { saveDentalRecord } from '../../../services/clinicService';
 import { DENTAL_TEETH, DENTAL_TYPES, dentalTypeForTooth } from '../../../constants/dental';
@@ -54,11 +53,6 @@ export default function DentalExamination() {
       setRemarks('');
       setMessage('Selection cleared.');
     }
-  }
-
-  function handleExport() {
-    const data = { numbering: 'Chart 1–32', markedTeeth: sorted, remarks };
-    downloadFile('dental-selection.json', JSON.stringify(data, null, 2), 'application/json');
   }
 
   async function handleAddRecord() {
@@ -160,8 +154,6 @@ export default function DentalExamination() {
             <textarea id="dentalRemarks" className="dental-remarks" value={remarks} onChange={(e) => setRemarks(e.target.value)} placeholder="Enter overall findings and remarks for this dental examination." />
             <div className="dental-actions no-print">
               <button type="button" onClick={handleAddRecord}>Add Dental Record</button>
-              <button type="button" onClick={handleExport}>Export selection</button>
-              <button type="button" className="dental-secondary" onClick={() => window.print()}>Print chart</button>
               <button type="button" className="dental-secondary" onClick={handleClear}>Clear all</button>
             </div>
           </aside>

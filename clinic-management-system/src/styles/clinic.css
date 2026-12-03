@@ -49,6 +49,8 @@
 
 /* ---------- dashboard ---------- */
 .clinic-app .dashboard { display: grid; grid-template-columns: 230px 280px minmax(0, 1fr); gap: 14px; align-items: start; }
+.clinic-app .dashboard-search { margin-bottom: 14px; }
+.clinic-app .dashboard-search input { width: min(100%, 480px); padding: 11px 13px; border: 1px solid var(--border); border-radius: 7px; background: #fff; color: var(--text); font-size: 12px; }
 .clinic-app .panel { background: #fff; border-radius: 10px; padding: 16px; box-shadow: 0 2px 8px rgba(0, 0, 0, .045); min-width: 0; animation: panelEnter .55s ease both; transition: box-shadow .25s ease, transform .25s ease; }
 .clinic-app .panel:hover { box-shadow: 0 8px 22px rgba(30, 55, 80, .075); }
 .clinic-app .dashboard > .panel:nth-child(1) { animation-delay: .06s; }
@@ -271,12 +273,44 @@
 .clinic-app .dental-record-chart .jaw-tooth { pointer-events: none; cursor: default; }
 .clinic-app .dental-record-remarks { padding-top: 18px; margin-top: 14px; font-size: 14px; line-height: 1.65; }
 .clinic-app .dental-record-dialog .actions { margin-top: 22px; }
+.clinic-app .clinic-dialog.dental-record-dialog.single-dental-record[open],
+.clinic-app .clinic-dialog.dental-record-dialog.has-multiple-records[open] { display: flex; flex-direction: column; overflow: hidden; }
+.clinic-app .clinic-dialog.dental-record-dialog.single-dental-record { max-height: calc(100vh - 32px); }
+.clinic-app .clinic-dialog.dental-record-dialog.has-multiple-records { height: min(760px, calc(100vh - 32px)); }
+.clinic-app .dental-record-browser { min-height: 0; }
+.clinic-app .dental-record-browser.single { display: flex; }
+.clinic-app .dental-record-browser.single .dental-record-detail { display: flex; min-height: 0; }
+.clinic-app .dental-record-card.single {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(200px, .75fr);
+  grid-template-areas: "heading heading" "chart teeth" "chart remarks";
+  align-content: start;
+  align-items: start;
+  gap: 12px 20px;
+  min-height: 0;
+  margin: 0;
+  padding: 16px;
+}
+.clinic-app .dental-record-card.single .dental-record-heading { grid-area: heading; }
+.clinic-app .dental-record-card.single .dental-selected-teeth { grid-area: teeth; margin: 0; }
+.clinic-app .dental-record-card.single .dental-record-chart { grid-area: chart; height: min(42vh, 320px); width: auto; max-width: 100%; margin: 0 auto; }
+.clinic-app .dental-record-card.single .dental-record-remarks { grid-area: remarks; margin: 0; padding-top: 10px; overflow-wrap: anywhere; }
+.clinic-app .dental-record-browser.multiple { display: grid; flex: 1; grid-template-columns: minmax(220px, .8fr) minmax(0, 2fr); gap: 16px; }
+.clinic-app .dental-record-browser.multiple .dental-record-list,
+.clinic-app .dental-record-browser.multiple .dental-record-detail { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.clinic-app .dental-record-browser.multiple .dental-record-list { margin: 0; padding-right: 4px; }
+.clinic-app .dental-record-browser.multiple .dental-record-date { min-height: 74px; padding: 12px 14px; gap: 10px; }
+.clinic-app .dental-record-browser.multiple .dental-record-date-main strong { font-size: 13px; }
+.clinic-app .dental-record-browser.multiple .dental-record-card { margin: 0; animation: dentalRecordEnter .24s ease both; }
+.clinic-app .dental-record-browser.multiple .dental-record-chart { width: 100%; max-height: 46vh; object-fit: contain; }
+.clinic-app .clinic-dialog.dental-record-dialog > .actions { margin-top: 14px; }
 
 /* ---------- animations ---------- */
 @keyframes panelEnter { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes cardEnter { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: translateX(0); } }
 @keyframes contentEnter { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes softPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(52, 120, 197, 0); } 50% { box-shadow: 0 0 0 4px rgba(52, 120, 197, .1); } }
+@keyframes dentalRecordEnter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 
 /* ---------- responsive ---------- */
 @media (max-width: 1050px) {
@@ -296,6 +330,9 @@
 }
 @media (max-width: 700px) {
   .clinic-app .lookup-grid { grid-template-columns: 1fr; }
+  .clinic-app .dental-record-browser.multiple { grid-template-columns: 1fr; grid-template-rows: minmax(100px, .45fr) minmax(0, 1fr); }
+  .clinic-app .dental-record-browser.multiple .dental-record-list { display: flex; overflow-x: auto; overflow-y: hidden; }
+  .clinic-app .dental-record-browser.multiple .dental-record-date { flex: 0 0 230px; }
 }
 @media (max-width: 520px) {
   .clinic-app { padding: 10px; }
@@ -306,6 +343,12 @@
   .clinic-app .record-form-grid { grid-template-columns: 1fr; }
   .clinic-app .record-form-grid .form-wide { grid-column: auto; }
   .clinic-app .login-panel { padding: 24px; }
+  .clinic-app .dental-record-card.single { grid-template-columns: minmax(0, 1fr) minmax(150px, .8fr); gap: 8px; padding: 10px; }
+  .clinic-app .dental-record-card.single .dental-record-chart { height: min(38vh, 270px); }
+}
+@media (max-width: 420px) {
+  .clinic-app .dental-record-card.single { grid-template-columns: 1fr; grid-template-areas: "heading" "chart" "teeth" "remarks"; overflow-y: auto; }
+  .clinic-app .dental-record-card.single .dental-record-chart { height: min(32vh, 220px); }
 }
 @media (max-width: 480px) {
   .clinic-app .admin-grid { grid-template-columns: 1fr; }

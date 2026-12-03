@@ -1,4 +1,7 @@
 {
+  "scripts": {
+    "dev": "npm --prefix clinic-management-system run dev"
+  },
   "dependencies": {
     "react-router-dom": "^7.18.7"
   }

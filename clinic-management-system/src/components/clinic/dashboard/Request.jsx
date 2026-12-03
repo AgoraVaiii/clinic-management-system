@@ -8,8 +8,9 @@ import DashboardPagination from './DashboardPagination';
  * Works on its own; inside ConsultationDashboard the parent controls the selection.
  * Props (all optional): selectedId, onSelect(request), perPage
  */
-export default function Request({ selectedId, onSelect, perPage = 6 }) {
-  const { requests } = useClinicState();
+export default function Request({ selectedId, onSelect, perPage = 6, items }) {
+  const state = useClinicState();
+  const requests = items || state.requests;
   const { activeId, select, page, setPage, visible } = usePagedSelection(requests, perPage, selectedId, onSelect);
 
   return (
