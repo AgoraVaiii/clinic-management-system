@@ -16,7 +16,7 @@ export default function LoginScreen({ onLoggedIn }) {
     const result = login(username, password);
     if (!result.ok) return setError(result.error);
     setError('');
-    onLoggedIn?.({ usedDefaultPassword: result.usedDefaultPassword });
+    onLoggedIn?.({ usedDefaultPassword: result.usedDefaultPassword, username: result.username });
   }
 
   return (

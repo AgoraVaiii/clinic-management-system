@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useClinicState } from '../../services/clinicStore';
 import useControllableState from '../../hooks/useControllableState';
 import RecordDialog from './records/RecordDialog';
+import { getDemoSpecialistQueue } from '../../services/clinicService';
 
 const Info = ({ label, value }) => (
   <div className="info-item">
@@ -19,22 +20,33 @@ export default function SpecialistConsultations({
   onSearchChange,
   onOpenDental,
   onOpenPatientRecords,
+  onQueueChanged,
 }) {
   const state = useClinicState();
   const [search, setSearch] = useControllableState(searchValue, onSearchChange, '');
   const [completing, setCompleting] = useState(false);
+  const [databaseItems, setDatabaseItems] = useState(null);
+  const [queueError, setQueueError] = useState('');
   const isDentist = role === 'dentist';
   const awaitingStatus = isDentist ? 'Awaiting dentist' : 'Awaiting doctor';
   const panelTitle = isDentist ? 'DENTAL CONSULTATIONS' : 'MEDICAL CONSULTATIONS';
   const query = search.trim().toLowerCase();
-  const consultations = state.consultations.filter((item) =>
+  const refreshQueue = async () => {
+    const result = await getDemoSpecialistQueue(isDentist ? 'DENTIST' : 'DOCTOR');
+    if (result.ok) { setDatabaseItems(result.consultations || []); setQueueError(''); }
+    else setQueueError(result.error);
+  };
+  useEffect(() => { void refreshQueue(); }, [role]);
+  const consultations = (databaseItems ?? state.consultations).filter((item) =>
     item.status === awaitingStatus &&
     (!query || [item.name, item.studentId, item.serviceType].some((value) =>
       String(value || '').toLowerCase().includes(query),
     )),
   );
   const selected = consultations.find((item) => item.id === selectedId);
-  const record = selected
+  const record = selected && databaseItems
+    ? selected
+    : selected
     ? state.medicalRecords.find((item) => String(item.id) === String(selected.recordId))
     : null;
 
@@ -45,6 +57,7 @@ export default function SpecialistConsultations({
           <div className="panel-title">
             <span>{panelTitle} <span className="count">({consultations.length})</span></span>
           </div>
+          <p className="notice" role="status">{databaseItems ? 'Showing fictional specialist visits from Spring Boot and Supabase.' : queueError || 'Loading specialist queue…'}</p>
           <input
             className="specialist-search"
             type="search"
@@ -134,9 +147,11 @@ export default function SpecialistConsultations({
           record={record}
           providerName={providerName}
           onClose={() => setCompleting(false)}
-          onSaved={() => {
+          onSaved={async () => {
             setCompleting(false);
             onSelect(null);
+            await refreshQueue();
+            await onQueueChanged?.();
           }}
         />
       )}

@@ -24,6 +24,7 @@ export default function ProfessionalWorkspace({ role, providerName, onChangePass
   const [consultationSearch, setConsultationSearch] = useState('');
   const [dentalConsultationId, setDentalConsultationId] = useState(null);
   const [dentalPatientId, setDentalPatientId] = useState('');
+  const [dentalConsultation, setDentalConsultation] = useState(null);
   const [lookupSearch, setLookupSearch] = useState('');
   const [lookupPickedId, setLookupPickedId] = useState(null);
 
@@ -36,6 +37,7 @@ export default function ProfessionalWorkspace({ role, providerName, onChangePass
   const openDentalConsultation = (consultation) => {
     setDentalConsultationId(consultation.id);
     setDentalPatientId(consultation.studentId);
+    setDentalConsultation(consultation);
     setView('dental');
   };
 
@@ -43,6 +45,8 @@ export default function ProfessionalWorkspace({ role, providerName, onChangePass
     setSelectedConsultationId(null);
     setDentalConsultationId(null);
     setDentalPatientId('');
+    setDentalConsultation(null);
+    setView('dental-consultations');
   };
 
   let content;
@@ -60,6 +64,7 @@ export default function ProfessionalWorkspace({ role, providerName, onChangePass
     content = (
       <DentalExamination
         initialPatientId={dentalPatientId}
+          initialConsultation={dentalConsultation}
         consultationId={dentalConsultationId}
         onRecordAdded={clearDentalConsultation}
       />

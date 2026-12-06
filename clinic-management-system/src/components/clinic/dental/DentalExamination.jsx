@@ -6,7 +6,7 @@ import { DENTAL_TEETH, DENTAL_TYPES, dentalTypeForTooth } from '../../../constan
 import Modal from '../../common/Modal';
 
 /** Interactive odontogram for marking teeth during an oral examination. */
-export default function DentalExamination({ initialPatientId = '', consultationId = null, onRecordAdded }) {
+export default function DentalExamination({ initialPatientId = '', initialConsultation = null, consultationId = null, onRecordAdded }) {
   const state = useClinicState();
   const [search, setSearch] = useState('');
   const [patientId, setPatientId] = useState(initialPatientId);
@@ -22,7 +22,7 @@ export default function DentalExamination({ initialPatientId = '', consultationI
   const matches = q
     ? state.students.filter((student) => [student.studentId, student.name].some((value) => String(value || '').toLowerCase().includes(q)))
     : [];
-  const patient = state.students.find((student) => student.studentId === patientId);
+  const patient = state.students.find((student) => student.studentId === patientId) || initialConsultation;
 
   const setTooth = (n, on) =>
     setSelected((previous) => {
@@ -62,7 +62,6 @@ export default function DentalExamination({ initialPatientId = '', consultationI
     setMessage(`Dental record added for ${patient.name}.`);
     setSavedPatientName(patient.name);
     setSuccessOpen(true);
-    onRecordAdded?.();
   }
 
   const sorted = [...selected.keys()].sort((a, b) => a - b);
@@ -128,7 +127,7 @@ export default function DentalExamination({ initialPatientId = '', consultationI
               <h2 id="dentalRecordAddedTitle">Dental Record Added</h2>
               <p>The dental examination for <strong>{savedPatientName}</strong> has been recorded successfully.</p>
               <div className="actions">
-                <button type="button" className="approve" onClick={() => setSuccessOpen(false)}>OK</button>
+                <button type="button" className="approve" onClick={() => { setSuccessOpen(false); onRecordAdded?.(); }}>OK</button>
               </div>
             </Modal>
           </section>

@@ -22,11 +22,11 @@ const Info = ({ label, value }) => (
  *  - onSelectionChange(nextSelection)
  *  - defaultSelection: starting selection when used on its own
  */
-export default function AboutTheForms({ selection, onSelectionChange, defaultSelection = null, onOpenPatientRecords }) {
+export default function AboutTheForms({ selection, onSelectionChange, defaultSelection = null, onOpenPatientRecords, selectedItem, onDataChanged }) {
   const state = useClinicState();
   const [current, setCurrent] = useControllableState(selection, onSelectionChange, defaultSelection);
   const [notice, setNotice] = useState('Select a patient request or queue entry to view the submitted details.');
-  const patientRequest = findDashboardItem(state, current);
+  const patientRequest = selectedItem !== undefined ? selectedItem : findDashboardItem(state, current);
   const visitorType = patientRequest?.visitorType || 'Student';
   const hasPatientRecords = patientRequest
     ? getStudentRecords(state, patientRequest.studentId).length > 0
@@ -76,8 +76,23 @@ export default function AboutTheForms({ selection, onSelectionChange, defaultSel
           <ScheduleAssignForm
             key={patientRequest.id}
             request={patientRequest}
-            onConfirmed={(id) => setCurrent({ id, type: 'queue' })}
-            onDeclined={() => clear('Request declined and saved with its status.')}
+            onConfirmed={async (id) => {
+              await onDataChanged?.();
+              setCurrent({ id, type: 'queue' });
+            }}
+            onDeclined={async () => {
+              await onDataChanged?.();
+              clear('Request declined and saved with its status.');
+            }}
+          />
+        ) : selectedItem !== undefined ? (
+          <ScheduleManageForm
+            key={patientRequest.id}
+            appointment={patientRequest}
+            isDatabase
+            onDataChanged={onDataChanged}
+            onCompleted={async () => { await onDataChanged?.(); clear('Intake saved and routed to the correct specialist.'); }}
+            onCancelled={async () => { await onDataChanged?.(); clear('Accepted request cancelled and saved.'); }}
           />
         ) : (
           <ScheduleManageForm

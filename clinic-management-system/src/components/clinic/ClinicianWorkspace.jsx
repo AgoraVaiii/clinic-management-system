@@ -6,6 +6,7 @@ import ConsultationDashboard from './dashboard/ConsultationDashboard';
 import CensusLogs from './logs/CensusLogs';
 import PatientLookup from './lookup/PatientLookup';
 import DentalExamination from './dental/DentalExamination';
+import MedicalRecords from './records/MedicalRecords';
 
 /**
  * Clinician workspace: header + view tabs + the active view.
@@ -33,6 +34,7 @@ export default function ClinicianWorkspace({ onChangePassword, onLogout, initial
       />
     ),
     logs: <CensusLogs />,
+    'medical-records': <MedicalRecords />,
     lookup: (
       <PatientLookup
         search={lookupSearch}

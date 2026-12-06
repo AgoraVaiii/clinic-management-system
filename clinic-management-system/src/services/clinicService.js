@@ -26,9 +26,48 @@ export function findDashboardItem(state, selection) {
   return list.find((s) => s.id === selection.id) || null;
 }
 
+const isDatabaseId = (id) => typeof id === 'string' && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(id);
+const apiBase = () => import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080';
+
+export async function getDemoClinicRequests() {
+  try {
+    const response = await fetch(`${apiBase()}/api/demo/clinic-requests`);
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) return fail(result.error || `Backend returned HTTP ${response.status}.`);
+    return { ok: true, ...result };
+  } catch {
+    return fail('Could not reach the backend. Make sure Spring Boot is running.');
+  }
+}
+
+export async function getDemoSpecialistQueue(role) {
+  try {
+    const response = await fetch(`${apiBase()}/api/demo/clinic-requests/specialist-queue?role=${encodeURIComponent(role)}`);
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) return fail(result.error || `Backend returned HTTP ${response.status}.`);
+    return { ok: true, ...(result || {}) };
+  } catch { return fail('Could not reach the backend. Make sure Spring Boot is running.'); }
+}
+
+async function postDemoClinicAction(path, body) {
+  try {
+    const response = await fetch(`${apiBase()}${path}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    const result = await response.json().catch(() => ({}));
+    return response.ok ? { ok: true, ...result } : fail(result.error || `Backend returned HTTP ${response.status}.`);
+  } catch {
+    return fail('Could not reach the backend. Make sure Spring Boot is running.');
+  }
+}
+
 // ---------------------------------------------------------------- requests & queue
 
 export async function confirmRequest(id, { remarks = '' } = {}) {
+  if (isDatabaseId(id))
+    return postDemoClinicAction(`/api/demo/clinic-requests/${id}/accept`, { remarks });
   return commitChange((data) => {
     const i = data.requests.findIndex((s) => s.id === id);
     if (i < 0) throw Error('Request not found.');
@@ -43,6 +82,8 @@ export async function confirmRequest(id, { remarks = '' } = {}) {
 
 export async function declineRequest(id, reason) {
   if (!String(reason || '').trim()) return fail('A decline reason is required.');
+  if (isDatabaseId(id))
+    return postDemoClinicAction(`/api/demo/clinic-requests/${id}/decline`, { reason: reason.trim() });
   return commitChange((data) => {
     const i = data.requests.findIndex((s) => s.id === id);
     if (i < 0) throw Error('Request not found.');
@@ -54,6 +95,7 @@ export async function declineRequest(id, reason) {
 
 export async function saveSchedule(id, { date, time, remarks }) {
   if (!validDateTime(date, time)) return fail('Please enter a valid consultation date and time.');
+  if (isDatabaseId(id)) return postDemoClinicAction(`/api/demo/clinic-requests/${id}/schedule`, { date, time, remarks });
   return commitChange((data) => {
     const student = data.queue.find((x) => x.id === id);
     if (!student) throw Error('Appointment no longer exists.');
@@ -65,6 +107,7 @@ export async function saveSchedule(id, { date, time, remarks }) {
 
 export async function cancelAppointment(id, reason) {
   if (!String(reason || '').trim()) return fail('A cancellation reason is required.');
+  if (isDatabaseId(id)) return postDemoClinicAction(`/api/demo/clinic-requests/${id}/cancel`, { reason: reason.trim() });
   return commitChange((data) => {
     const i = data.queue.findIndex((x) => x.id === id);
     if (i < 0) throw Error('Appointment no longer exists.');
@@ -78,6 +121,7 @@ export async function cancelAppointment(id, reason) {
 export async function completeConsultation(queueId, record) {
   const error = validateRecordInput(record, { requireVitals: true });
   if (error) return fail(error);
+  if (isDatabaseId(queueId)) return postDemoClinicAction(`/api/demo/clinic-requests/${queueId}/complete-intake`, record);
   return commitChange((data) => {
     const i = data.queue.findIndex((s) => s.id === queueId);
     if (i < 0) throw Error('Consultation is no longer in the confirmed queue.');
@@ -117,6 +161,8 @@ export async function completeProviderConsultation(consultationId, record, provi
   const error = validateRecordInput(record, { requireVitals: true });
   if (error) return fail(error);
   if (!String(providerName || '').trim()) return fail('The doctor account must have a display name.');
+  if (isDatabaseId(consultationId))
+    return postDemoClinicAction(`/api/demo/clinic-requests/specialist-queue/${consultationId}/complete-doctor`, record);
   return commitChange((data) => {
     const consultation = data.consultations.find((item) => item.id === consultationId);
     if (!consultation || consultation.status !== 'Awaiting doctor')
@@ -224,6 +270,8 @@ export async function saveVisitMeta(recordId, meta) {
 export async function saveDentalRecord(studentId, teeth, remarks = '', consultationId = null) {
   if (!studentId) return fail('Select a student first.');
   if (!Array.isArray(teeth) || !teeth.length) return fail('Mark at least one tooth before adding the dental record.');
+  if (isDatabaseId(consultationId))
+    return postDemoClinicAction(`/api/demo/clinic-requests/specialist-queue/${consultationId}/complete-dentist`, { teeth, remarks });
   return commitChange((data) => {
     const student = data.students.find((s) => s.studentId === studentId);
     if (!student) throw Error('Patient not found.');
@@ -257,21 +305,6 @@ export async function saveDentalRecord(studentId, teeth, remarks = '', consultat
 }
 
 // ---------------------------------------------------------------- patient side
-
-function newReferralCode() {
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  const bytes = new Uint8Array(16);
-  if (window.crypto?.getRandomValues) crypto.getRandomValues(bytes);
-  else for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
-  return 'CLN-' + Array.from(bytes, (n) => chars[n % chars.length]).join('');
-}
-
-function knownCodes(data) {
-  const codes = new Set();
-  for (const list of ['requests', 'queue', 'consultations'])
-    for (const row of data[list]) if (row.externalRequestId) codes.add(row.externalRequestId);
-  return codes;
-}
 
 const text = (v) => String(v ?? '').trim();
 
@@ -325,13 +358,6 @@ export async function submitBooking(form) {
   if (!text(form.emergencyRelation))
     return fail('Please provide the emergency contact relationship.');
 
-  const existingPatient = findExistingPatient(form);
-  if (form.hasVisitedClinic && !existingPatient)
-    return fail('No existing records found in the system.');
-  if (!form.hasVisitedClinic && existingPatient)
-    return fail(type === 'Guest'
-      ? 'Existing record found under this name.'
-      : 'Existing record found under this name and ID number.');
   const firstVisitProfile = form.hasVisitedClinic ? {} : Object.fromEntries(
     Object.entries(form.firstVisitProfile || {}).map(([key, value]) => [key, text(value)]),
   );
@@ -339,88 +365,57 @@ export async function submitBooking(form) {
   if (!form.hasVisitedClinic && requiredFirstVisitFields.some((key) => !firstVisitProfile[key]))
     return fail('Please complete all first-visit patient information.');
 
-  let request;
-  const result = commitChange((data) => {
-    const known = knownCodes(data);
-    let reference = '';
-    for (let tries = 0; tries < 20 && (!reference || known.has(reference)); tries++) reference = newReferralCode();
-    if (known.has(reference)) throw Error('Unable to create a unique referral code. Please try again.');
+  const healthAnswers = Object.fromEntries(Object.entries(form).filter(([key]) =>
+    key.startsWith('diagnosis') ||
+    key.startsWith('healthQuestion') ||
+    key.startsWith('emergency') ||
+    key === 'truthfulAnswers' ||
+    key === 'reportChanges'
+  ));
+  const payload = {
+    visitorType: type.toUpperCase(),
+    name: text(form.name),
+    studentId: student ? text(form.studentId) : '',
+    facultyId: faculty ? text(form.facultyId) : '',
+    course: student ? text(form.course) : '',
+    year: student ? text(form.year) : '',
+    department: text(form.department),
+    guestRelation: text(form.guestRelation),
+    hasVisitedClinic: form.hasVisitedClinic,
+    firstVisitProfile,
+    healthAnswers,
+    emergencyName: text(form.emergencyName),
+    emergencyRelation: text(form.emergencyRelation),
+    emergencyAddress: text(form.emergencyAddress),
+    emergencyLandline: text(form.emergencyLandline),
+    emergencyMobile: text(form.emergencyMobile),
+    serviceType: text(form.serviceType),
+    concern: text(form.concern),
+    details: text(form.details),
+  };
 
-    const ids = [...data.requests, ...data.queue, ...data.consultations].map((r) => r.id).filter(Number.isInteger);
-    request = {
-      id: Math.max(3000, ...ids) + 1,
-      externalRequestId: reference,
-      visitorType: type,
-      name: text(form.name),
-      studentId: student ? text(form.studentId) : faculty ? 'FAC-' + text(form.facultyId) : 'GST-' + reference,
-      facultyId: faculty ? text(form.facultyId) : '',
-      guestRelation: guest ? text(form.guestRelation) : '',
-      department: faculty ? text(form.department) : '',
-      course: student ? text(form.course) : faculty ? text(form.department) || 'Faculty' : 'Not applicable',
-      year: student ? text(form.year) : 'Not applicable',
-      classification: student ? form.classification || 'Not specified' : 'Not applicable',
-      serviceType: text(form.serviceType),
-      concern: text(form.concern),
-      details: text(form.details),
-      hasVisitedClinic: form.hasVisitedClinic,
-      preConsultation: {
-        ...Object.fromEntries(Object.entries(form).filter(([key]) =>
-          key.startsWith('diagnosis') ||
-          key.startsWith('healthQuestion') ||
-          key.startsWith('emergency') ||
-          key === 'truthfulAnswers' ||
-          key === 'reportChanges'
-        )),
-      },
-      submittedAt: new Date().toISOString(),
-    };
-    data.requests.push(request);
-    const visitProfile = {
-      ...firstVisitProfile,
-      ...(student ? { courseYear: `${text(form.course)} - ${text(form.year)}` } : {}),
-      emergencyName: text(form.emergencyName),
-      emergencyRelation: text(form.emergencyRelation),
-      emergencyNumber: text(form.emergencyMobile),
-    };
-    if (student) {
-      let patient = data.students.find((s) => s.studentId === request.studentId);
-      if (patient) {
-        patient.profile = request.profile = {
-          ...patient.profile,
-          medicalHistory: Object.entries(request.preConsultation)
-            .filter(([key, value]) => (key.startsWith('diagnosis') || key.startsWith('healthQuestion')) && value === 'Yes')
-            .map(([key]) => key).join(', '),
-          maintenanceMedications: Object.entries(request.preConsultation)
-            .filter(([key]) => key === 'healthQuestion10' || key === 'healthQuestion9')
-            .map(([, value]) => value).join('; '),
-          ...visitProfile,
-        };
-      } else if (Object.keys(firstVisitProfile).length) {
-        request.profile = visitProfile;
-      }
-    } else if (Object.keys(firstVisitProfile).length) {
-      request.profile = visitProfile;
-    }
-    addAudit(data, 'BOOKING_SUBMITTED', reference);
-    rebuildStudentDirectory(data);
-  });
-  return result.ok ? { ok: true, request } : result;
+  try {
+    const apiBase = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080';
+    const response = await fetch(`${apiBase}/api/demo/requests`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) return fail(result.error || `Backend returned HTTP ${response.status}.`);
+    return { ok: true, request: result };
+  } catch {
+    return fail('Could not reach Spring Boot. Make sure the backend terminal is running, then try again.');
+  }
 }
 
-/** Finds a booking by referral code. Returns { record, status } or null. */
-export function lookupReferral(rawCode) {
+/** Looks up a demo referral code through Spring Boot. Returns { record, status } or null. */
+export async function lookupReferral(rawCode) {
   const code = text(rawCode).toUpperCase();
   if (!code) return null;
-  const state = getState();
-  for (const [list, status] of [['requests', 'Pending'], ['queue', 'Accepted'], ['consultations', null]]) {
-    const row = state[list].find((x) => String(x.externalRequestId || '').toUpperCase() === code);
-    if (row) {
-      const currentStatus = status || row.status || 'Completed';
-      const visibleStatus = currentStatus === 'Awaiting doctor' || currentStatus === 'Awaiting dentist'
-        ? 'Accepted'
-        : currentStatus;
-      return { record: row, status: visibleStatus };
-    }
-  }
-  return null;
+  const apiBase = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080';
+  const response = await fetch(`${apiBase}/api/demo/requests/${encodeURIComponent(code)}`);
+  if (response.status === 404) return null;
+  if (!response.ok) throw Error(`Backend returned HTTP ${response.status}.`);
+  return response.json();
 }

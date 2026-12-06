@@ -31,10 +31,10 @@ function initialValues({ mode, record, appointment, prefill, providerName }) {
     Object.assign(values, {
       studentId: appointment.studentId,
       name: appointment.name,
-      course: normalizeCourse(appointment.course),
-      year: appointment.year,
+      course: normalizeCourse(appointment.course || appointment.department || 'N/A'),
+      year: appointment.year || 'N/A',
       date: appointment.assignedDate || todayIso(),
-      time: currentTime(),
+      time: appointment.assignedTime || currentTime(),
       purpose: appointment.concern || 'Consultation',
     });
   }
@@ -67,7 +67,7 @@ function RecordForm({ mode, record, appointment, prefill, providerName, onClose,
       ...recordFields,
       bp: bpSystolic || bpDiastolic ? `${bpSystolic}/${bpDiastolic}` : '',
       ...(mode === 'complete'
-        ? { time: currentTime() }
+        ? { time: appointment.assignedTime || values.time || currentTime() }
         : mode === 'doctor' ? { time: values.time || currentTime() } : {}),
     };
     const result =
@@ -118,7 +118,7 @@ function RecordForm({ mode, record, appointment, prefill, providerName, onClose,
           <>
             <label>Subjective complaints <textarea value={values.subjective} onChange={set('subjective')} maxLength={1000} /></label>
             <label>Objective complaints <textarea value={values.objective} onChange={set('objective')} maxLength={1000} /></label>
-            <label>Impression / Diagnosis <textarea value={values.diagnosis} onChange={set('diagnosis')} maxLength={1000} /></label>
+            <label>Impression / Diagnosis <textarea value={values.diagnosis} onChange={set('diagnosis')} maxLength={1000} required={mode === 'doctor'} /></label>
             <label>Treatment / Management <textarea value={values.treatmentManagement} onChange={set('treatmentManagement')} maxLength={1000} /></label>
             <label>Doctor <input value={values.physician} onChange={set('physician')} maxLength={120} readOnly={mode === 'doctor'} /></label>
             <label>NOD <input value={values.nod} onChange={set('nod')} maxLength={120} /></label>

@@ -22,7 +22,9 @@ export default function ClinicPortal() {
   if (!session) {
     return (
       <ClinicScope className="login-locked">
-        <LoginScreen onLoggedIn={({ usedDefaultPassword }) => usedDefaultPassword && openPassword(true)} />
+        <LoginScreen onLoggedIn={({ usedDefaultPassword, username }) =>
+          usedDefaultPassword && username !== 'dentist' && openPassword(true)
+        } />
       </ClinicScope>
     );
   }

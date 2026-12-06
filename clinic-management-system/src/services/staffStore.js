@@ -12,21 +12,33 @@ import { useSyncExternalStore } from 'react';
 
 export const STAFF_KEY = 'clinic_staff_accounts_v1';
 export const DEFAULT_STAFF_PASSWORD = '123456';
+const DOCTOR_LOGIN_MIGRATION_KEY = 'clinic_doctor_login_reset_v1';
+const DENTIST_LOGIN_MIGRATION_KEY = 'clinic_dentist_login_reset_v1';
 
 const initialStaff = () => [
   { username: 'admin', name: 'Administrator', role: 'admin', password: DEFAULT_STAFF_PASSWORD },
   { username: 'clinician', name: 'Demo Clinician', role: 'clinician', password: DEFAULT_STAFF_PASSWORD },
+  { username: 'doctor', name: 'Doctor', role: 'doctor', password: DEFAULT_STAFF_PASSWORD },
+  { username: 'dentist', name: 'Dentist', role: 'dentist', password: DEFAULT_STAFF_PASSWORD },
 ];
 
 function readAccounts() {
   const raw = localStorage.getItem(STAFF_KEY);
-  if (raw === null) {
-    const seed = initialStaff();
-    localStorage.setItem(STAFF_KEY, JSON.stringify(seed));
-    return seed;
-  }
-  const data = JSON.parse(raw);
+  const data = raw === null ? initialStaff() : JSON.parse(raw);
   if (!Array.isArray(data)) throw Error('Invalid account store');
+  if (localStorage.getItem(DOCTOR_LOGIN_MIGRATION_KEY) !== 'done') {
+    const doctor = data.find((account) => account.username === 'doctor');
+    if (doctor) Object.assign(doctor, { name: 'Doctor', role: 'doctor', password: DEFAULT_STAFF_PASSWORD });
+    else data.push({ username: 'doctor', name: 'Doctor', role: 'doctor', password: DEFAULT_STAFF_PASSWORD });
+    localStorage.setItem(DOCTOR_LOGIN_MIGRATION_KEY, 'done');
+  }
+  if (localStorage.getItem(DENTIST_LOGIN_MIGRATION_KEY) !== 'done') {
+    const dentist = data.find((account) => account.username === 'dentist');
+    if (dentist) Object.assign(dentist, { name: 'Dentist', role: 'dentist', password: DEFAULT_STAFF_PASSWORD });
+    else data.push({ username: 'dentist', name: 'Dentist', role: 'dentist', password: DEFAULT_STAFF_PASSWORD });
+    localStorage.setItem(DENTIST_LOGIN_MIGRATION_KEY, 'done');
+  }
+  localStorage.setItem(STAFF_KEY, JSON.stringify(data));
   return data;
 }
 
@@ -58,7 +70,7 @@ export function login(username, password) {
     if (!account) return { ok: false, error: 'Incorrect username or password.' };
     auth = { ...auth, accounts: readAccounts(), notice: '', session: { username: account.username, role: account.role, name: account.name } };
     emit();
-    return { ok: true, usedDefaultPassword: password === DEFAULT_STAFF_PASSWORD };
+    return { ok: true, usedDefaultPassword: password === DEFAULT_STAFF_PASSWORD, username: account.username };
   } catch {
     return { ok: false, error: 'Account storage is unavailable. Enable browser storage and try again.' };
   }

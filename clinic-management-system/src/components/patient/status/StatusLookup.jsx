@@ -1,5 +1,4 @@
-import { useState } from 'react';
-import { useClinicState } from '../../../services/clinicStore';
+import { useEffect, useState } from 'react';
 import { lookupReferral } from '../../../services/clinicService';
 import StatusResult from './StatusResult';
 
@@ -8,14 +7,32 @@ import StatusResult from './StatusResult';
  * Props: initialCode (optional) — checks this code immediately.
  */
 export default function StatusLookup({ initialCode = '' }) {
-  useClinicState(); // subscribe so the result refreshes when clinic data changes
   const [input, setInput] = useState(initialCode);
-  const [checkedCode, setCheckedCode] = useState(initialCode || null);
+  const [checkedCode, setCheckedCode] = useState(initialCode || '');
+  const [found, setFound] = useState(null);
+  const [checking, setChecking] = useState(false);
+  const [error, setError] = useState('');
 
-  const check = (code) => {
+  const check = async (code) => {
+    const normalized = code.trim().toUpperCase();
     setInput(code);
-    setCheckedCode(code.trim().toUpperCase());
+    setCheckedCode(normalized);
+    setError('');
+    setFound(null);
+    if (!normalized) return;
+    setChecking(true);
+    try {
+      setFound(await lookupReferral(normalized));
+    } catch (lookupError) {
+      setError(lookupError.message || 'Could not check this code.');
+    } finally {
+      setChecking(false);
+    }
   };
+
+  useEffect(() => {
+    if (initialCode) check(initialCode);
+  }, []);
 
   return (
     <>
@@ -23,7 +40,7 @@ export default function StatusLookup({ initialCode = '' }) {
         className="code-layout"
         onSubmit={(e) => {
           e.preventDefault();
-          check(input);
+          void check(input);
         }}
       >
         <label htmlFor="referralInput">Referral Code *</label>
@@ -33,7 +50,11 @@ export default function StatusLookup({ initialCode = '' }) {
           <button className="btn secondary" type="button" onClick={() => { setInput(''); setCheckedCode(null); }}>Clear</button>
         </div>
       </form>
-      <div aria-live="polite">{checkedCode !== null && <StatusResult found={lookupReferral(checkedCode)} />}</div>
+      <div aria-live="polite">
+        {checking && <p role="status">Checking referral code…</p>}
+        {error && <p role="alert">{error}</p>}
+        {!checking && !error && checkedCode && <StatusResult found={found} />}
+      </div>
     </>
   );
 }

@@ -2,12 +2,13 @@
 
 export const YEAR_LEVELS = ['1st Year', '2nd Year', '3rd Year', '4th Year', '5th Year'];
 export const COURSE_OPTIONS = ['BSIT', 'BSBA', 'BSHM', 'BSED', 'BSCRIM', 'BS Nursing', 'BS Psychology'];
-export const COURSE_FILTERS = ['BSIT', 'BSBA', 'BSHM', 'BSED', 'BSCRIM'];
+export const COURSE_FILTERS = ['BSIT', 'BSBA', 'BSHM', 'BSED', 'BSCRIM', 'BS Information Technology', 'BS Business Administration', 'BS Hospitality Management', 'BS Criminology', 'BS Nursing', 'BS Psychology'];
 
 /** Clinician views in tab order. `tag` is shown in the header. */
 export const CLINIC_VIEWS = [
   { key: 'dashboard', label: 'Consultation Dashboard', icon: '▦', tag: 'CLINIC DASHBOARD' },
   { key: 'logs', label: 'Clinic Census & Visit Logs', tag: 'CLINIC CENSUS & VISIT LOGS' },
+  { key: 'medical-records', label: 'Student Medical Records', tag: 'STUDENT MEDICAL RECORDS' },
   { key: 'lookup', label: 'Patient Records Search', tag: 'PATIENT RECORDS SEARCH' },
 ];
 
