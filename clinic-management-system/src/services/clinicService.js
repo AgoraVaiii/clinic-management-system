@@ -27,7 +27,9 @@ export function findDashboardItem(state, selection) {
 }
 
 const isDatabaseId = (id) => typeof id === 'string' && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(id);
-const apiBase = () => import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080';
+// In production, Vercel routes same-origin /api requests to the Spring Boot service.
+// During local Vite development, the API runs separately on port 8080.
+const apiBase = () => import.meta.env.VITE_API_BASE_URL || (import.meta.env.DEV ? 'http://localhost:8080' : '');
 
 export async function getDemoClinicRequests() {
   try {
@@ -36,7 +38,7 @@ export async function getDemoClinicRequests() {
     if (!response.ok) return fail(result.error || `Backend returned HTTP ${response.status}.`);
     return { ok: true, ...result };
   } catch {
-    return fail('Could not reach the backend. Make sure Spring Boot is running.');
+    return fail('Could not reach the clinic API. Check that the API service is deployed and try again.');
   }
 }
 
@@ -59,7 +61,7 @@ async function postDemoClinicAction(path, body) {
     const result = await response.json().catch(() => ({}));
     return response.ok ? { ok: true, ...result } : fail(result.error || `Backend returned HTTP ${response.status}.`);
   } catch {
-    return fail('Could not reach the backend. Make sure Spring Boot is running.');
+    return fail('Could not reach the clinic API. Check that the API service is deployed and try again.');
   }
 }
 
@@ -395,8 +397,8 @@ export async function submitBooking(form) {
   };
 
   try {
-    const apiBase = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080';
-    const response = await fetch(`${apiBase}/api/demo/requests`, {
+    const base = apiBase();
+    const response = await fetch(`${base}/api/demo/requests`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -405,7 +407,7 @@ export async function submitBooking(form) {
     if (!response.ok) return fail(result.error || `Backend returned HTTP ${response.status}.`);
     return { ok: true, request: result };
   } catch {
-    return fail('Could not reach Spring Boot. Make sure the backend terminal is running, then try again.');
+    return fail('Could not reach the clinic API. Check that the API service is deployed and try again.');
   }
 }
 
@@ -413,8 +415,8 @@ export async function submitBooking(form) {
 export async function lookupReferral(rawCode) {
   const code = text(rawCode).toUpperCase();
   if (!code) return null;
-  const apiBase = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080';
-  const response = await fetch(`${apiBase}/api/demo/requests/${encodeURIComponent(code)}`);
+  const base = apiBase();
+  const response = await fetch(`${base}/api/demo/requests/${encodeURIComponent(code)}`);
   if (response.status === 404) return null;
   if (!response.ok) throw Error(`Backend returned HTTP ${response.status}.`);
   return response.json();

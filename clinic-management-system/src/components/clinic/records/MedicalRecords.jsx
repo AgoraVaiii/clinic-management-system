@@ -20,7 +20,7 @@ export default function MedicalRecords({ initialSearch = '' }) {
 
   useEffect(() => {
     const controller = new AbortController();
-    const apiBase = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080';
+    const apiBase = import.meta.env.VITE_API_BASE_URL || (import.meta.env.DEV ? 'http://localhost:8080' : '');
 
     fetch(`${apiBase}/api/demo/medical-records`, { signal: controller.signal })
       .then(async (response) => {
@@ -32,7 +32,7 @@ export default function MedicalRecords({ initialSearch = '' }) {
         setApiError('');
       })
       .catch((error) => {
-        if (error.name !== 'AbortError') setApiError(error.message || 'Could not connect to the backend.');
+        if (error.name !== 'AbortError') setApiError(error.message || 'Could not connect to the clinic API.');
       });
 
     return () => controller.abort();
