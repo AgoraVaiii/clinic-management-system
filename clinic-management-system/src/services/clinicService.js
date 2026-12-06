@@ -4,13 +4,30 @@
  * They are async on purpose: when you connect a backend, replace each body with a
  * fetch() call (e.g. POST /api/requests/{id}/confirm) and the components keep working.
  */
-import { commitChange, getState, addAudit, rebuildStudentDirectory } from './clinicStore';
+import { commitChange, getState, addAudit, rebuildStudentDirectory, refreshClinicState } from './clinicStore';
 import { normalizeCourse, todayIso } from '../utils/format';
-import { validDateTime, formatRecordVitals, validateRecordInput } from '../utils/validation';
+import { formatRecordVitals, validateRecordInput } from '../utils/validation';
 
 const fail = (error) => ({ ok: false, error });
-const slotTaken = (data, date, time, exceptId = null) =>
-  data.queue.some((s) => s.id !== exceptId && s.assignedDate === date && s.assignedTime === time);
+const isDatabaseId = (id) => typeof id === 'string' && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(id);
+const apiBase = () => import.meta.env.VITE_API_BASE_URL || (import.meta.env.DEV ? 'http://localhost:8080' : '');
+
+async function postDatabaseAction(path, body = {}) {
+  try {
+    const response = await fetch(`${apiBase()}${path}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) return fail(payload.error || `Backend returned HTTP ${response.status}.`);
+    const refreshed = await refreshClinicState();
+    if (!refreshed.ok) return fail(refreshed.error);
+    return { ok: true, ...payload };
+  } catch {
+    return fail('Could not reach the clinic API. Check that Spring Boot is running.');
+  }
+}
 
 // ---------------------------------------------------------------- queries (read-only)
 
@@ -29,6 +46,7 @@ export function findDashboardItem(state, selection) {
 // ---------------------------------------------------------------- requests & queue
 
 export async function confirmRequest(id, { remarks = '' } = {}) {
+  if (isDatabaseId(id)) return postDatabaseAction(`/api/demo/clinic-requests/${id}/accept`, { remarks });
   return commitChange((data) => {
     const i = data.requests.findIndex((s) => s.id === id);
     if (i < 0) throw Error('Request not found.');
@@ -43,6 +61,7 @@ export async function confirmRequest(id, { remarks = '' } = {}) {
 
 export async function declineRequest(id, reason) {
   if (!String(reason || '').trim()) return fail('A decline reason is required.');
+  if (isDatabaseId(id)) return postDatabaseAction(`/api/demo/clinic-requests/${id}/decline`, { reason: reason.trim() });
   return commitChange((data) => {
     const i = data.requests.findIndex((s) => s.id === id);
     if (i < 0) throw Error('Request not found.');
@@ -52,25 +71,15 @@ export async function declineRequest(id, reason) {
   });
 }
 
-export async function saveSchedule(id, { date, time, remarks }) {
-  if (!validDateTime(date, time)) return fail('Please enter a valid consultation date and time.');
-  return commitChange((data) => {
-    const student = data.queue.find((x) => x.id === id);
-    if (!student) throw Error('Appointment no longer exists.');
-    if (slotTaken(data, date, time, id)) throw Error('Scheduling conflict: this slot is already reserved.');
-    Object.assign(student, { assignedDate: date, assignedTime: time, remarks });
-    addAudit(data, 'RESCHEDULED', `${student.studentId} ${date} ${time}`);
-  });
-}
-
 export async function cancelAppointment(id, reason) {
   if (!String(reason || '').trim()) return fail('A cancellation reason is required.');
+  if (isDatabaseId(id)) return postDatabaseAction(`/api/demo/clinic-requests/${id}/cancel`, { reason: reason.trim() });
   return commitChange((data) => {
     const i = data.queue.findIndex((x) => x.id === id);
     if (i < 0) throw Error('Appointment no longer exists.');
     const student = data.queue.splice(i, 1)[0];
     data.consultations.unshift({ ...student, status: 'Cancelled', remarks: reason.trim(), closedAt: new Date().toISOString() });
-    addAudit(data, 'CANCELLED', `${student.studentId} ${student.assignedDate} ${student.assignedTime}`);
+    addAudit(data, 'CANCELLED', student.studentId);
   });
 }
 
@@ -78,6 +87,7 @@ export async function cancelAppointment(id, reason) {
 export async function completeConsultation(queueId, record) {
   const error = validateRecordInput(record, { requireVitals: true });
   if (error) return fail(error);
+  if (isDatabaseId(queueId)) return postDatabaseAction(`/api/demo/clinic-requests/${queueId}/complete-intake`, record);
   return commitChange((data) => {
     const i = data.queue.findIndex((s) => s.id === queueId);
     if (i < 0) throw Error('Consultation is no longer in the confirmed queue.');
@@ -117,6 +127,8 @@ export async function completeProviderConsultation(consultationId, record, provi
   const error = validateRecordInput(record, { requireVitals: true });
   if (error) return fail(error);
   if (!String(providerName || '').trim()) return fail('The doctor account must have a display name.');
+  if (isDatabaseId(consultationId))
+    return postDatabaseAction(`/api/demo/clinic-requests/specialist-queue/${consultationId}/complete-doctor`, record);
   return commitChange((data) => {
     const consultation = data.consultations.find((item) => item.id === consultationId);
     if (!consultation || consultation.status !== 'Awaiting doctor')
@@ -224,6 +236,8 @@ export async function saveVisitMeta(recordId, meta) {
 export async function saveDentalRecord(studentId, teeth, remarks = '', consultationId = null) {
   if (!studentId) return fail('Select a student first.');
   if (!Array.isArray(teeth) || !teeth.length) return fail('Mark at least one tooth before adding the dental record.');
+  if (isDatabaseId(consultationId))
+    return postDatabaseAction(`/api/demo/clinic-requests/specialist-queue/${consultationId}/complete-dentist`, { teeth, remarks });
   return commitChange((data) => {
     const student = data.students.find((s) => s.studentId === studentId);
     if (!student) throw Error('Patient not found.');
@@ -257,21 +271,6 @@ export async function saveDentalRecord(studentId, teeth, remarks = '', consultat
 }
 
 // ---------------------------------------------------------------- patient side
-
-function newReferralCode() {
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  const bytes = new Uint8Array(16);
-  if (window.crypto?.getRandomValues) crypto.getRandomValues(bytes);
-  else for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
-  return 'CLN-' + Array.from(bytes, (n) => chars[n % chars.length]).join('');
-}
-
-function knownCodes(data) {
-  const codes = new Set();
-  for (const list of ['requests', 'queue', 'consultations'])
-    for (const row of data[list]) if (row.externalRequestId) codes.add(row.externalRequestId);
-  return codes;
-}
 
 const text = (v) => String(v ?? '').trim();
 
@@ -314,7 +313,7 @@ export function findExistingPatient(form) {
  */
 export async function submitBooking(form) {
   const type = form.visitorType;
-  const student = type === 'Student', faculty = type === 'Faculty', guest = type === 'Guest';
+  const student = type === 'Student', faculty = type === 'Faculty';
   if (!text(form.name) || !text(form.concern) || !text(form.serviceType) ||
       (student && !text(form.studentId)) || (faculty && !text(form.facultyId)))
     return fail('Please complete all required information.');
@@ -325,13 +324,6 @@ export async function submitBooking(form) {
   if (!text(form.emergencyRelation))
     return fail('Please provide the emergency contact relationship.');
 
-  const existingPatient = findExistingPatient(form);
-  if (form.hasVisitedClinic && !existingPatient)
-    return fail('No existing records found in the system.');
-  if (!form.hasVisitedClinic && existingPatient)
-    return fail(type === 'Guest'
-      ? 'Existing record found under this name.'
-      : 'Existing record found under this name and ID number.');
   const firstVisitProfile = form.hasVisitedClinic ? {} : Object.fromEntries(
     Object.entries(form.firstVisitProfile || {}).map(([key, value]) => [key, text(value)]),
   );
@@ -339,72 +331,32 @@ export async function submitBooking(form) {
   if (!form.hasVisitedClinic && requiredFirstVisitFields.some((key) => !firstVisitProfile[key]))
     return fail('Please complete all first-visit patient information.');
 
-  let request;
-  const result = commitChange((data) => {
-    const known = knownCodes(data);
-    let reference = '';
-    for (let tries = 0; tries < 20 && (!reference || known.has(reference)); tries++) reference = newReferralCode();
-    if (known.has(reference)) throw Error('Unable to create a unique referral code. Please try again.');
-
-    const ids = [...data.requests, ...data.queue, ...data.consultations].map((r) => r.id).filter(Number.isInteger);
-    request = {
-      id: Math.max(3000, ...ids) + 1,
-      externalRequestId: reference,
-      visitorType: type,
-      name: text(form.name),
-      studentId: student ? text(form.studentId) : faculty ? 'FAC-' + text(form.facultyId) : 'GST-' + reference,
-      facultyId: faculty ? text(form.facultyId) : '',
-      guestRelation: guest ? text(form.guestRelation) : '',
-      department: faculty ? text(form.department) : '',
-      course: student ? text(form.course) : faculty ? text(form.department) || 'Faculty' : 'Not applicable',
-      year: student ? text(form.year) : 'Not applicable',
-      classification: student ? form.classification || 'Not specified' : 'Not applicable',
-      serviceType: text(form.serviceType),
-      concern: text(form.concern),
-      details: text(form.details),
-      hasVisitedClinic: form.hasVisitedClinic,
-      preConsultation: {
-        ...Object.fromEntries(Object.entries(form).filter(([key]) =>
-          key.startsWith('diagnosis') ||
-          key.startsWith('healthQuestion') ||
-          key.startsWith('emergency') ||
-          key === 'truthfulAnswers' ||
-          key === 'reportChanges'
-        )),
-      },
-      submittedAt: new Date().toISOString(),
-    };
-    data.requests.push(request);
-    const visitProfile = {
-      ...firstVisitProfile,
-      ...(student ? { courseYear: `${text(form.course)} - ${text(form.year)}` } : {}),
-      emergencyName: text(form.emergencyName),
-      emergencyRelation: text(form.emergencyRelation),
-      emergencyNumber: text(form.emergencyMobile),
-    };
-    if (student) {
-      let patient = data.students.find((s) => s.studentId === request.studentId);
-      if (patient) {
-        patient.profile = request.profile = {
-          ...patient.profile,
-          medicalHistory: Object.entries(request.preConsultation)
-            .filter(([key, value]) => (key.startsWith('diagnosis') || key.startsWith('healthQuestion')) && value === 'Yes')
-            .map(([key]) => key).join(', '),
-          maintenanceMedications: Object.entries(request.preConsultation)
-            .filter(([key]) => key === 'healthQuestion10' || key === 'healthQuestion9')
-            .map(([, value]) => value).join('; '),
-          ...visitProfile,
-        };
-      } else if (Object.keys(firstVisitProfile).length) {
-        request.profile = visitProfile;
-      }
-    } else if (Object.keys(firstVisitProfile).length) {
-      request.profile = visitProfile;
-    }
-    addAudit(data, 'BOOKING_SUBMITTED', reference);
-    rebuildStudentDirectory(data);
-  });
-  return result.ok ? { ok: true, request } : result;
+  const healthAnswers = Object.fromEntries(Object.entries(form).filter(([key]) =>
+    key.startsWith('diagnosis') || key.startsWith('healthQuestion') || key.startsWith('emergency') ||
+    key === 'truthfulAnswers' || key === 'reportChanges'));
+  const payload = {
+    visitorType: type.toUpperCase(), name: text(form.name),
+    studentId: student ? text(form.studentId) : '', facultyId: faculty ? text(form.facultyId) : '',
+    course: student ? text(form.course) : '', year: student ? text(form.year) : '',
+    department: text(form.department), guestRelation: text(form.guestRelation),
+    hasVisitedClinic: form.hasVisitedClinic, firstVisitProfile, healthAnswers,
+    emergencyName: text(form.emergencyName), emergencyRelation: text(form.emergencyRelation),
+    emergencyAddress: text(form.emergencyAddress), emergencyLandline: text(form.emergencyLandline),
+    emergencyMobile: text(form.emergencyMobile), serviceType: text(form.serviceType),
+    concern: text(form.concern), details: text(form.details),
+  };
+  try {
+    const response = await fetch(`${apiBase()}/api/demo/requests`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) return fail(result.error || `Backend returned HTTP ${response.status}.`);
+    const refreshed = await refreshClinicState();
+    if (!refreshed.ok) return fail(refreshed.error);
+    return { ok: true, request: result };
+  } catch {
+    return fail('Could not reach the clinic API. Check that Spring Boot is running.');
+  }
 }
 
 /** Finds a booking by referral code. Returns { record, status } or null. */

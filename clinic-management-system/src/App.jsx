@@ -1,4 +1,6 @@
+import { useEffect } from 'react';
 import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom';
+import { refreshClinicState } from './services/clinicStore';
 import PatientPortal from './pages/PatientPortal';
 import ClinicPortal from './pages/ClinicPortal';
 import SamplePage from './pages/SamplePage';
@@ -21,6 +23,7 @@ function NotFound() {
  *  /sample           blank page you edit to try a component (testing only)
  */
 export default function App() {
+  useEffect(() => { void refreshClinicState(); }, []);
   return (
     <BrowserRouter>
       <Routes>

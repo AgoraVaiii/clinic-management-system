@@ -187,6 +187,21 @@ const emit = () => listeners.forEach((fn) => fn());
 
 export const getState = () => state;
 
+/** Replaces the in-memory UI model with a read model loaded from Spring Boot. */
+export async function refreshClinicState() {
+  const base = import.meta.env.VITE_API_BASE_URL || (import.meta.env.DEV ? 'http://localhost:8080' : '');
+  try {
+    const response = await fetch(`${base}/api/demo/state`);
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) return { ok: false, error: payload.error || `Backend returned HTTP ${response.status}.` };
+    state = prepare({ ...freshState(), ...payload });
+    emit();
+    return { ok: true };
+  } catch {
+    return { ok: false, error: 'Could not reach the clinic API. The local screen data was not refreshed.' };
+  }
+}
+
 export function subscribe(listener) {
   listeners.add(listener);
   return () => listeners.delete(listener);

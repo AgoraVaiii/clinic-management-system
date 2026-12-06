@@ -34,7 +34,7 @@ export default function FirstVisitFields({ values, setField }) {
                 min={type === 'number' ? '0' : undefined}
                 max={type === 'number' ? '130' : undefined}
                 step={type === 'number' ? 'any' : undefined}
-                maxLength={type === 'text' ? 250 : undefined}
+                maxLength={key === 'bloodType' ? 50 : type === 'text' ? 250 : undefined}
                 required
               />
             )}
