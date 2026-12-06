@@ -18,7 +18,7 @@ export default function Queue({ selectedId, onSelect, perPage = 6, items }) {
       <div className="panel-title">
         ACCEPTED REQUESTS <span className="count">({queue.length})</span>
       </div>
-      <div>
+      <div className="dashboard-list">
         {visible.length ? (
           visible.map((q) => <QueueCard key={q.id} item={q} active={q.id === activeId} onSelect={select} />)
         ) : (

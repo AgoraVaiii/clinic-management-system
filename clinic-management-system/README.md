@@ -70,7 +70,6 @@ src/
     clinicService.js  actions: confirm, decline, complete, save record, submit booking, lookup...
     staffStore.js     staff accounts and login session
   constants/        shared option lists
-  data/seedData.js  fictional sample data
   styles/           patient.css (.patient-app) and clinic.css (.clinic-app)
   sandbox/          /sandbox component gallery
 ```

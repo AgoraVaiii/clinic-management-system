@@ -100,11 +100,14 @@
 .clinic-app .dashboard-page-actions { display: flex; gap: 6px; }
 .clinic-app .dashboard-page-actions button { background: #edf1f6; color: #34445a; padding: 7px 9px; font-size: 10px; }
 
-/* Keep consultation details within the height of the request and queue columns. */
+/* Keep the dashboard readable even when its request lists are short or empty. */
 @media (min-width: 851px) {
   .clinic-app .dashboard { align-items: stretch; }
   .clinic-app .dashboard > .panel { display: flex; flex-direction: column; }
   .clinic-app .dashboard .dashboard-pagination { margin-top: auto; padding-top: 8px; }
+  .clinic-app .consultation-dashboard { min-height: 72vh; }
+  .clinic-app .consultation-dashboard > .panel .dashboard-list { flex: 1; min-height: 0; }
+  .clinic-app .consultation-dashboard > .panel .dashboard-list > .empty { display: grid; place-items: center; box-sizing: border-box; height: 100%; }
   .clinic-app .dashboard .right-content { contain: size; align-self: stretch; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior-y: contain; scrollbar-gutter: stable; }
   .clinic-app .dashboard .right-content > .panel { flex: 0 0 auto; }
 }
@@ -206,6 +209,7 @@
 .clinic-app .staff-table th,
 .clinic-app .staff-table td { text-align: left; padding: 15px 10px; border-bottom: 1px solid var(--border); font-size: 12px; }
 .clinic-app .staff-table th { color: #657384; background: #f5f7fa; }
+.clinic-app .staff-actions { display: flex; flex-direction: column; align-items: flex-start; gap: 7px; }
 .clinic-app .staff-username { color: #657384; margin-top: 5px; }
 .clinic-app .staff-pill { display: inline-block; border-radius: 20px; padding: 6px 9px; background: #e3f6e9; color: #21864a; font-size: 11px; }
 .clinic-app .staff-pill.pending { background: #fff2d9; color: #986000; }

@@ -105,6 +105,22 @@ export function resetPassword(username) {
   }
 }
 
+export function deleteStaffAccount(username) {
+  if (!isAdmin()) return { ok: false, error: 'Only administrators can delete staff accounts.' };
+  if (auth.session.username === username) return { ok: false, error: 'You cannot delete the account you are currently signed in with.' };
+  try {
+    const accounts = readAccounts();
+    const account = accounts.find((item) => item.username === username);
+    if (!account) return { ok: false, error: 'Account not found.' };
+    if (account.role === 'admin' && accounts.filter((item) => item.role === 'admin').length <= 1)
+      return { ok: false, error: 'The last administrator account cannot be deleted.' };
+    saveAccounts(accounts.filter((item) => item.username !== username));
+    return { ok: true, message: `Staff account ${username} was deleted.` };
+  } catch {
+    return { ok: false, error: 'Unable to delete account. Check browser storage.' };
+  }
+}
+
 /** `isDefaultPrompt` = the forced "change your default password" flow (no current password asked). */
 export function changePassword({ current, next, confirmation, isDefaultPrompt }) {
   if (!auth.session) return { ok: false, error: 'You are not signed in.' };

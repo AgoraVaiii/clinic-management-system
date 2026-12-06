@@ -1,5 +1,4 @@
 import { Link, NavLink, useParams } from 'react-router-dom';
-import { resetDemoData } from '../services/clinicStore';
 import { ClinicScope, PatientScope } from '../components/common/Scopes';
 import { SANDBOX_COMPONENTS } from './registry';
 import './sandbox.css';
@@ -9,10 +8,6 @@ export default function ComponentSandbox() {
   const { name } = useParams();
   const entry = SANDBOX_COMPONENTS.find((c) => c.name.toLowerCase() === (name || '').toLowerCase());
   const Scope = entry?.side === 'patient' ? PatientScope : ClinicScope;
-
-  function handleReset() {
-    if (confirm('Restore the original sample data? All requests, records and bookings you added will be removed.')) resetDemoData();
-  }
 
   return (
     <div className="sandbox">
@@ -29,7 +24,6 @@ export default function ComponentSandbox() {
             </ul>
           </div>
         ))}
-        <button type="button" className="sandbox-reset" onClick={handleReset}>Reset demo data</button>
       </aside>
       <main className="sandbox-stage">
         {entry ? (

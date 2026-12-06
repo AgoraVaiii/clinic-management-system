@@ -18,7 +18,7 @@ export default function Request({ selectedId, onSelect, perPage = 6, items }) {
       <div className="panel-title">
         <span>PENDING REQUESTS <span className="count">({requests.length})</span></span>
       </div>
-      <div>
+      <div className="dashboard-list">
         {visible.length ? (
           visible.map((r) => <RequestCard key={r.id} item={r} active={r.id === activeId} onSelect={select} />)
         ) : (

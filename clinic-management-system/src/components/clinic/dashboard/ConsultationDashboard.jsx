@@ -38,7 +38,7 @@ export default function ConsultationDashboard({
           onChange={(event) => setSearch(event.target.value)}
         />
       </div>
-      <main className="dashboard">
+      <main className="dashboard consultation-dashboard">
         <Request
           items={requests}
           selectedId={selection?.type === 'request' ? selection.id : null}

@@ -12,40 +12,22 @@
  * localStorage is NOT secure medical-record storage. Use fictional data only.
  */
 import { useSyncExternalStore } from 'react';
-import { seedRequests, seedRecords, additionalSeedRecords } from '../data/seedData';
 import { FDI_TO_LEGACY } from '../constants/dental';
-import { clone, toIso, normalizeCourse, demoDateAfter } from '../utils/format';
+import { clone, normalizeCourse } from '../utils/format';
 
 export const STORAGE_KEY = 'clinic_demo_v2';
-export const DEMO_SEED_VERSION = 1;
 
-// ---------------------------------------------------------------- seed & migration
+// ---------------------------------------------------------------- migration
 
 function freshState() {
-  const records = seedRecords.map((r, i) => ({ ...r, id: `seed-${i + 1}`, studentId: '', date: toIso(r.date) }));
-  for (const student of seedRequests) {
-    student.history.forEach((r, i) => {
-      records.push({
-        ...r,
-        id: `past-${student.id}-${i}`,
-        studentId: student.studentId,
-        name: student.name,
-        course: normalizeCourse(student.course),
-        year: student.year,
-        date: toIso(r.date),
-      });
-    });
-  }
   return {
-    requests: clone(seedRequests).map(({ history: _history, ...r }) => r),
+    requests: [],
     queue: [],
     consultations: [],
-    medicalRecords: records,
+    medicalRecords: [],
     dentalRecords: [],
     nextRecordId: 1,
-    students: seedRequests.map(({ studentId, name, course, year, classification }) => ({
-      studentId, name, course: normalizeCourse(course), year, classification,
-    })),
+    students: [],
     audit: [],
   };
 }
@@ -57,86 +39,71 @@ function isValidState(s) {
   );
 }
 
-/** Adds the 50 extra demo records without duplicating ones already saved. */
-function addMissingSeedRecords(data) {
-  const existing = new Set(data.medicalRecords.map((r) => String(r.id)));
-  seedRecords.forEach((record, index) => {
-    const id = `seed-${index + 1}`;
-    if (index >= 10 && !existing.has(id)) {
-      data.medicalRecords.push({ ...record, id, studentId: '', date: toIso(record.date) });
-    }
-  });
+const SEEDED_STUDENT_IDS = new Set(['23-0012-501', '24-0045-102', '25-0023-103']);
+const REQUESTED_REMOVAL_VERSION = 1;
+const REQUESTED_REMOVAL_IDS = new Set([
+  'GST-CLN-989FVH6MPMKG6FR2',
+  '11-1111-111',
+  'FAC-1239',
+  'GST-CLN-K7NTZ4L99WQ39YNN',
+  '22-1312-451',
+  '22-1321-451',
+  '22-2222-222',
+]);
+
+function isSeededDemoEntry(entry) {
+  const id = String(entry.id ?? '');
+  const studentId = String(entry.studentId ?? '');
+  const numericId = Number(id);
+  return (
+    SEEDED_STUDENT_IDS.has(studentId) ||
+    /^DEMO-\d+$/i.test(studentId) ||
+    /^(?:seed-\d+|past-\d+-\d+|demo-history-\d+)$/i.test(id) ||
+    (Number.isInteger(numericId) &&
+      (numericId >= 1 && numericId <= 3 || numericId >= 1001 && numericId <= 1020 || numericId >= 2001 && numericId <= 2010))
+  );
 }
 
-/** One-time demo requests, confirmed queue items and consultation history. */
-function seedConsultationSamples(data) {
-  if (data.demoConsultationSeedVersion >= DEMO_SEED_VERSION) return;
-  const times = ['09:00', '10:00', '11:00', '13:00', '14:00'];
-  const samples = additionalSeedRecords.map((r, i) => {
-    const medical = data.medicalRecords.find((x) => String(x.id) === `seed-${i + 11}`);
-    return {
-      ...r,
-      studentId: medical?.studentId || `DEMO-${String(i + 11).padStart(3, '0')}`,
-      course: normalizeCourse(r.course),
-      date: toIso(r.date),
-    };
-  });
-
-  // 20 pending requests (the clinician assigns the appointment slot).
-  samples.slice(0, 20).forEach((r, i) => {
-    const { date: _date, ...studentInfo } = r;
-    data.requests.push({
-      ...studentInfo,
-      id: 1001 + i,
-      classification: i % 2 === 0 ? 'NAS' : 'Non-NAS',
-      concern: r.purpose,
-      details: `Student requested a clinic consultation for ${r.purpose.toLowerCase()}.`,
-      submittedAt: new Date(Date.now() - i * 15 * 60000).toISOString(),
+function removeSeededDemoData(data) {
+  for (const list of ['requests', 'queue', 'consultations', 'medicalRecords', 'dentalRecords', 'students']) {
+    data[list] = data[list].filter((entry) => !isSeededDemoEntry(entry));
+  }
+  if (Array.isArray(data.audit)) {
+    data.audit = data.audit.filter((entry) => {
+      const info = String(entry.info || '');
+      return !(
+        [...SEEDED_STUDENT_IDS].some((studentId) => info.includes(studentId)) ||
+        /DEMO-\d+|seed-\d+|past-\d+-\d+|demo-history-\d+/i.test(info)
+      );
     });
-  });
+  }
+}
 
-  // 10 confirmed appointments in unique slots.
-  samples.slice(20, 30).forEach((r, i) => {
-    const date = demoDateAfter(5 + Math.floor(i / 5));
-    data.queue.push({
-      ...r,
-      id: 2001 + i,
-      classification: i % 2 === 0 ? 'NAS' : 'Non-NAS',
-      concern: r.purpose,
-      details: `Student is scheduled for a clinic consultation for ${r.purpose.toLowerCase()}.`,
-      date,
-      preferredTime: times[i % 5],
-      assignedDate: date,
-      assignedTime: times[i % 5],
-      remarks: 'Confirmed appointment; please arrive 10 minutes early.',
+function removeRequestedRecords(data) {
+  if (data.requestedRemovalVersion >= REQUESTED_REMOVAL_VERSION) return;
+  const isRequestedRecord = (entry) => {
+    const name = String(entry.name || '').trim().toLowerCase();
+    return (
+      REQUESTED_REMOVAL_IDS.has(String(entry.studentId || '')) ||
+      REQUESTED_REMOVAL_IDS.has(String(entry.externalRequestId || '')) ||
+      name === 'nico angello l. cabanes' ||
+      name === 'ron ruiz'
+    );
+  };
+  for (const list of ['requests', 'queue', 'consultations', 'medicalRecords', 'dentalRecords', 'students']) {
+    data[list] = data[list].filter((entry) => !isRequestedRecord(entry));
+  }
+  if (Array.isArray(data.audit)) {
+    data.audit = data.audit.filter((entry) => {
+      const info = String(entry.info || '').toLowerCase();
+      return !(
+        [...REQUESTED_REMOVAL_IDS].some((id) => info.includes(id.toLowerCase())) ||
+        info.includes('nico angello l. cabanes') ||
+        info.includes('ron ruiz')
+      );
     });
-  });
-
-  // 20 past consultations: 14 completed, 3 declined, 3 cancelled.
-  const statuses = [...Array(14).fill('Completed'), ...Array(3).fill('Declined'), ...Array(3).fill('Cancelled')];
-  const history = samples.slice(30, 50).map((r, i) => {
-    const status = statuses[i];
-    const remarks =
-      status === 'Completed' ? 'Consultation completed; examination documented in medical records.'
-        : status === 'Declined' ? 'Request declined due to scheduling availability.'
-          : 'Appointment cancelled by the student.';
-    return {
-      ...r,
-      id: `demo-history-${i + 1}`,
-      classification: i % 2 === 0 ? 'NAS' : 'Non-NAS',
-      concern: r.purpose,
-      details: `Recorded clinic consultation for ${r.purpose.toLowerCase()}.`,
-      assignedDate: r.date,
-      assignedTime: times[i % 5],
-      preferredTime: times[i % 5],
-      status,
-      remarks,
-      ...(status === 'Completed' ? { recordId: `seed-${41 + i}` } : {}),
-      closedAt: new Date(`${r.date}T15:00:00`).toISOString(),
-    };
-  }).sort((a, b) => b.assignedDate.localeCompare(a.assignedDate));
-  data.consultations.unshift(...history);
-  data.demoConsultationSeedVersion = DEMO_SEED_VERSION;
+  }
+  data.requestedRemovalVersion = REQUESTED_REMOVAL_VERSION;
 }
 
 /** Rebuilds the student directory from every list that carries a student ID. */
@@ -156,13 +123,6 @@ export function rebuildStudentDirectory(data) {
   };
   data.students.forEach(add);
   [...data.requests, ...data.queue, ...data.consultations, ...data.medicalRecords].forEach(add);
-  // Older sample records had no ID; give them stable demo IDs so they stay visible.
-  data.medicalRecords.forEach((r) => {
-    if (!r.studentId && String(r.id).startsWith('seed-')) {
-      r.studentId = 'DEMO-' + String(r.id).slice(5).padStart(3, '0');
-      add(r);
-    }
-  });
   data.students = Array.from(directory.values());
 }
 
@@ -175,6 +135,8 @@ export function addAudit(data, action, info) {
 function prepare(data) {
   if (!Array.isArray(data.students)) data.students = [];
   if (!Array.isArray(data.dentalRecords)) data.dentalRecords = [];
+  removeSeededDemoData(data);
+  removeRequestedRecords(data);
   data.dentalRecords.forEach((record) => {
     if (record.numberingSystem === 'Chart 1–32') return;
     if (record.numberingSystem === 'FDI') {
@@ -190,8 +152,6 @@ function prepare(data) {
     }
     record.numberingSystem = 'Chart 1–32';
   });
-  addMissingSeedRecords(data);
-  seedConsultationSamples(data);
   data.requests.forEach((request, index) => {
     if (!request.submittedAt)
       request.submittedAt = new Date(Date.now() - (data.requests.length - index) * 60000).toISOString();
@@ -259,13 +219,6 @@ export function commitChange(change) {
   state = candidate;
   emit();
   return { ok: true, result };
-}
-
-/** Restores the original sample data (handy while testing). */
-export function resetDemoData() {
-  state = prepare(freshState());
-  try { persist(state); } catch { /* storage unavailable */ }
-  emit();
 }
 
 // Keep several open tabs (e.g. /patient and /clinic) in sync.

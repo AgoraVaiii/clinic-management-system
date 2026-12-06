@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { resetPassword, useAuth, DEFAULT_STAFF_PASSWORD } from '../../../services/staffStore';
+import { deleteStaffAccount, resetPassword, useAuth, DEFAULT_STAFF_PASSWORD } from '../../../services/staffStore';
 
 const ROLE_LABELS = { admin: 'Administrator', clinician: 'Clinician', dentist: 'Dentist', doctor: 'Doctor' };
 
 /** Admin table of staff accounts with "Reset Password". */
 export default function StaffTable() {
-  const { accounts } = useAuth();
+  const { accounts, session } = useAuth();
   const [message, setMessage] = useState({ text: '', error: false });
 
   function handleReset(username) {
@@ -13,6 +13,12 @@ export default function StaffTable() {
     const result = resetPassword(username);
     if (!result.ok) return setMessage({ text: result.error, error: true });
     if (!result.loggedOut) setMessage({ text: result.message, error: false });
+  }
+
+  function handleDelete(account) {
+    if (!confirm(`Delete ${account.name} (${account.username})? This will permanently remove the staff account.`)) return;
+    const result = deleteStaffAccount(account.username);
+    setMessage({ text: result.ok ? result.message : result.error, error: !result.ok });
   }
 
   return (
@@ -35,7 +41,20 @@ export default function StaffTable() {
                   </td>
                   <td>{ROLE_LABELS[a.role] || 'Unknown'}</td>
                   <td><span className={`staff-pill ${isDefault ? 'pending' : ''}`}>{isDefault ? 'Default password' : 'Changed'}</span></td>
-                  <td><button type="button" className="neutral" onClick={() => handleReset(a.username)}>Reset Password</button></td>
+                  <td>
+                    <div className="staff-actions">
+                      <button type="button" className="neutral" onClick={() => handleReset(a.username)}>Reset Password</button>
+                      <button
+                        type="button"
+                        className="decline"
+                        disabled={session?.username === a.username}
+                        title={session?.username === a.username ? 'You cannot delete the account you are currently signed in with.' : undefined}
+                        onClick={() => handleDelete(a)}
+                      >
+                        Delete Account
+                      </button>
+                    </div>
+                  </td>
                 </tr>
               );
             })}

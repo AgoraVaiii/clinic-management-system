@@ -23,14 +23,6 @@ const isoOf = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getD
 
 export const todayIso = () => isoOf(new Date());
 
-/** ISO date `daysAhead` days from today (used by demo seed data). */
-export function demoDateAfter(daysAhead) {
-  const d = new Date();
-  d.setHours(12, 0, 0, 0);
-  d.setDate(d.getDate() + daysAhead);
-  return isoOf(d);
-}
-
 /** "13:30" -> "1:30 PM" (clinic side). */
 export function formatTime(value) {
   if (!value) return 'Not set';

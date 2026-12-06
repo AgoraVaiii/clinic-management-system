@@ -7,14 +7,14 @@ import StudentHistory from '../components/clinic/dashboard/StudentHistory';
 import VisitTable from '../components/clinic/logs/VisitTable';
 import ViewNav from '../components/clinic/layout/ViewNav';
 import ApplicantTypeSelector from '../components/patient/booking/ApplicantTypeSelector';
-
-const SAMPLE_STUDENT = { id: 0, name: 'Sample Student', studentId: 'DEMO-000', course: 'BSIT', year: '1st Year', classification: 'NAS' };
+import BookingSuccess from '../components/patient/booking/BookingSuccess';
 
 
 export function CardPreview({ Card, list }) {
   const state = useClinicState();
   const [active, setActive] = useState(false);
-  const item = state[list][0] || SAMPLE_STUDENT;
+  const item = state[list][0];
+  if (!item) return <p className="empty">No records available to preview.</p>;
   return (
     <div style={{ maxWidth: 280 }}>
       <Card item={item} active={active} onSelect={() => setActive((a) => !a)} />
@@ -46,6 +46,14 @@ export function DialogPreview({ label, render }) {
 export function VisitTablePreview() {
   const { medicalRecords } = useClinicState();
   return <VisitTable rows={medicalRecords.slice(0, 5)} />;
+}
+
+export function BookingSuccessPreview() {
+  const state = useClinicState();
+  const request = [...state.requests, ...state.queue, ...state.consultations]
+    .find((item) => item.externalRequestId && item.name);
+  if (!request) return <p className="empty">No submitted booking available to preview.</p>;
+  return <BookingSuccess request={request} onViewStatus={(code) => alert(code)} />;
 }
 
 export function ViewNavPreview() {

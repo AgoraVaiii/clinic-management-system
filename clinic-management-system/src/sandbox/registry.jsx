@@ -27,7 +27,6 @@ import StaffTable from '../components/clinic/admin/StaffTable';
 import HomeChoices from '../components/patient/HomeChoices';
 import BookingPanel from '../components/patient/booking/BookingPanel';
 import BookingForm from '../components/patient/booking/BookingForm';
-import BookingSuccess from '../components/patient/booking/BookingSuccess';
 import PersonalInfoFields from '../components/patient/booking/PersonalInfoFields';
 import HealthInfoFields from '../components/patient/booking/HealthInfoFields';
 import ConsultationRequestFields from '../components/patient/booking/ConsultationRequestFields';
@@ -36,15 +35,8 @@ import StatusLookup from '../components/patient/status/StatusLookup';
 import StatusResult from '../components/patient/status/StatusResult';
 import {
   CardPreview, AboutTheFormsPreview, StudentHistoryPreview, DialogPreview,
-  VisitTablePreview, ViewNavPreview, FieldsPreview, ApplicantTypePreview,
+  VisitTablePreview, BookingSuccessPreview, ViewNavPreview, FieldsPreview, ApplicantTypePreview,
 } from './previews';
-
-const SAMPLE_BOOKING = {
-  externalRequestId: 'CLN-SAMPLE0000000000',
-  visitorType: 'Student',
-  name: 'Sample Student',
-  submittedAt: new Date().toISOString(),
-};
 
 // ---- the registry
 
@@ -65,7 +57,7 @@ export const SANDBOX_COMPONENTS = [
   { name: 'StudentDialog', side: 'clinic', render: () => <DialogPreview label="Open Add Student" render={(p) => <StudentDialog {...p} />} /> },
   { name: 'CensusLogs', side: 'clinic', render: () => <CensusLogs /> },
   { name: 'VisitTable', side: 'clinic', note: 'First five medical records.', render: () => <VisitTablePreview /> },
-  { name: 'PatientLookup', side: 'clinic', note: 'Try searching "23-0012-501" or "Cruz".', render: () => <PatientLookup /> },
+  { name: 'PatientLookup', side: 'clinic', note: 'Search by patient name or ID.', render: () => <PatientLookup /> },
   { name: 'DentalExamination', side: 'clinic', render: () => <DentalExamination /> },
   // Clinic — layout, auth, admin
   { name: 'ClinicianWorkspace', side: 'clinic', note: 'Full clinician screen without the login gate.', render: () => <ClinicianWorkspace /> },
@@ -85,7 +77,7 @@ export const SANDBOX_COMPONENTS = [
   { name: 'PersonalInfoFields', side: 'patient', render: () => <div className="booking-panel"><FieldsPreview Fields={PersonalInfoFields} /></div> },
   { name: 'HealthInfoFields', side: 'patient', render: () => <div className="booking-panel"><FieldsPreview Fields={HealthInfoFields} /></div> },
   { name: 'ConsultationRequestFields', side: 'patient', render: () => <div className="booking-panel"><FieldsPreview Fields={ConsultationRequestFields} /></div> },
-  { name: 'BookingSuccess', side: 'patient', render: () => <div className="booking-panel"><BookingSuccess request={SAMPLE_BOOKING} onViewStatus={(c) => alert(c)} /></div> },
+  { name: 'BookingSuccess', side: 'patient', render: () => <div className="booking-panel"><BookingSuccessPreview /></div> },
   { name: 'StatusPanel', side: 'patient', render: () => <StatusPanel /> },
   { name: 'StatusLookup', side: 'patient', render: () => <div className="viewing-panel"><StatusLookup /></div> },
   { name: 'StatusResult', side: 'patient', note: 'Invalid-code state.', render: () => <div className="viewing-panel"><StatusResult found={null} /></div> },
