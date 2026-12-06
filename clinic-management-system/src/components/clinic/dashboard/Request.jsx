@@ -4,7 +4,7 @@ import RequestCard from './RequestCard';
 import DashboardPagination from './DashboardPagination';
 
 /**
- * "REQUEST" panel: pending consultation requests.
+ * "PENDING REQUESTS" panel: requests awaiting acceptance.
  * Works on its own; inside ConsultationDashboard the parent controls the selection.
  * Props (all optional): selectedId, onSelect(request), perPage
  */
@@ -16,7 +16,7 @@ export default function Request({ selectedId, onSelect, perPage = 6, items }) {
   return (
     <section className="panel" aria-label="Pending requests">
       <div className="panel-title">
-        <span>REQUEST <span className="count">({requests.length})</span></span>
+        <span>PENDING REQUESTS <span className="count">({requests.length})</span></span>
       </div>
       <div>
         {visible.length ? (

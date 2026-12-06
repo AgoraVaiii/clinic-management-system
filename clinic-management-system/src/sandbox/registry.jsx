@@ -85,7 +85,7 @@ export const SANDBOX_COMPONENTS = [
   { name: 'PersonalInfoFields', side: 'patient', render: () => <div className="booking-panel"><FieldsPreview Fields={PersonalInfoFields} /></div> },
   { name: 'HealthInfoFields', side: 'patient', render: () => <div className="booking-panel"><FieldsPreview Fields={HealthInfoFields} /></div> },
   { name: 'ConsultationRequestFields', side: 'patient', render: () => <div className="booking-panel"><FieldsPreview Fields={ConsultationRequestFields} /></div> },
-  { name: 'BookingSuccess', side: 'patient', render: () => <div className="booking-panel"><BookingSuccess request={SAMPLE_BOOKING} onViewStatus={(c) => alert(c)} onBookAgain={() => alert('Book again')} /></div> },
+  { name: 'BookingSuccess', side: 'patient', render: () => <div className="booking-panel"><BookingSuccess request={SAMPLE_BOOKING} onViewStatus={(c) => alert(c)} /></div> },
   { name: 'StatusPanel', side: 'patient', render: () => <StatusPanel /> },
   { name: 'StatusLookup', side: 'patient', render: () => <div className="viewing-panel"><StatusLookup /></div> },
   { name: 'StatusResult', side: 'patient', note: 'Invalid-code state.', render: () => <div className="viewing-panel"><StatusResult found={null} /></div> },

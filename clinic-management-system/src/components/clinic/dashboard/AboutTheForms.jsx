@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useClinicState } from '../../../services/clinicStore';
-import { findDashboardItem } from '../../../services/clinicService';
+import { findDashboardItem, getStudentRecords } from '../../../services/clinicService';
 import { formatSubmittedAt } from '../../../utils/format';
 import useControllableState from '../../../hooks/useControllableState';
 import ScheduleAssignForm from './ScheduleAssignForm';
@@ -15,18 +15,22 @@ const Info = ({ label, value }) => (
 );
 
 /**
- * "ABOUT THE FORMS" panel: details of the selected request or queue item, plus actions.
+ * Details and actions for the selected patient request or queue entry.
  *
  * Props (all optional):
  *  - selection: { id, type: 'request' | 'queue' } or null. Omit it to let the panel keep its own.
  *  - onSelectionChange(nextSelection)
  *  - defaultSelection: starting selection when used on its own
  */
-export default function AboutTheForms({ selection, onSelectionChange, defaultSelection = null }) {
+export default function AboutTheForms({ selection, onSelectionChange, defaultSelection = null, onOpenPatientRecords }) {
   const state = useClinicState();
   const [current, setCurrent] = useControllableState(selection, onSelectionChange, defaultSelection);
-  const [notice, setNotice] = useState('Select a student request to view the submitted information.');
-  const student = findDashboardItem(state, current);
+  const [notice, setNotice] = useState('Select a patient request or queue entry to view the submitted details.');
+  const patientRequest = findDashboardItem(state, current);
+  const visitorType = patientRequest?.visitorType || 'Student';
+  const hasPatientRecords = patientRequest
+    ? getStudentRecords(state, patientRequest.studentId).length > 0
+    : false;
 
   const clear = (message) => {
     setNotice(message);
@@ -34,42 +38,52 @@ export default function AboutTheForms({ selection, onSelectionChange, defaultSel
   };
 
   let body;
-  if (!student) {
+  if (!patientRequest) {
     body = <div className="empty">{notice}</div>;
   } else {
     const isRequest = current.type === 'request';
     body = (
       <>
         <div className="info-grid">
-          <Info label="STUDENT NAME" value={student.name} />
-          <Info label="STUDENT ID" value={student.studentId} />
-          <Info label="COURSE / DEPARTMENT" value={student.course} />
-          <Info label="YEAR LEVEL" value={student.year} />
-          {student.visitorType && <Info label="APPLICANT TYPE" value={student.visitorType} />}
-          {student.serviceType && <Info label="SERVICE REQUESTED" value={student.serviceType} />}
+          <Info label="PATIENT NAME" value={patientRequest.name} />
+          <Info label="PATIENT ID" value={patientRequest.studentId} />
+          <Info label="APPLICANT TYPE" value={visitorType} />
+          {visitorType === 'Student' && (
+            <>
+              <Info label="COURSE / PROGRAM" value={patientRequest.course} />
+              <Info label="YEAR LEVEL" value={patientRequest.year} />
+            </>
+          )}
+          {visitorType === 'Faculty' && (patientRequest.department || patientRequest.course) && (
+            <Info label="DEPARTMENT / OFFICE" value={patientRequest.department || patientRequest.course} />
+          )}
+          {visitorType === 'Guest' && patientRequest.guestRelation && (
+            <Info label="RELATIONSHIP TO SCHOOL" value={patientRequest.guestRelation} />
+          )}
+          {patientRequest.serviceType && <Info label="SERVICE REQUESTED" value={patientRequest.serviceType} />}
           {isRequest ? (
-            <Info label="REQUEST SUBMITTED" value={formatSubmittedAt(student.submittedAt)} />
+            <Info label="REQUEST SUBMITTED" value={formatSubmittedAt(patientRequest.submittedAt)} />
           ) : <Info label="QUEUE STATUS" value="Waiting for consultation" />}
         </div>
         <div className="concern">
-          <h4>Nature of Concern</h4>
-          <p>{student.concern}</p>
+          <h4>Reason for Visit</h4>
+          <p>{patientRequest.concern}</p>
           <h4 style={{ marginTop: 13 }}>Additional Details</h4>
-          <p>{student.details || 'No additional details provided.'}</p>
+          <p>{patientRequest.details || 'No additional details provided.'}</p>
         </div>
-        <PreConsultationSummary request={student} />
+        <PreConsultationSummary request={patientRequest} />
         {isRequest ? (
           <ScheduleAssignForm
-            key={student.id}
-            request={student}
+            key={patientRequest.id}
+            request={patientRequest}
             onConfirmed={(id) => setCurrent({ id, type: 'queue' })}
             onDeclined={() => clear('Request declined and saved with its status.')}
           />
         ) : (
           <ScheduleManageForm
-            key={student.id}
-            appointment={student}
-            onCompleted={() => clear('Consultation completed and examination record saved together.')}
+            key={patientRequest.id}
+            appointment={patientRequest}
+            onCompleted={() => clear('Consultation recorded and sent to the appropriate provider.')}
             onCancelled={() => clear('Request removed from the clinic queue.')}
           />
         )}
@@ -78,8 +92,18 @@ export default function AboutTheForms({ selection, onSelectionChange, defaultSel
   }
 
   return (
-    <section className="panel">
-      <div className="panel-title">ABOUT THE FORMS</div>
+    <section className="panel" aria-label="Request and queue details">
+      <div className="panel-title">
+        <span>REQUEST DETAILS</span>
+        <button
+          type="button"
+          className="neutral"
+          disabled={!hasPatientRecords}
+          onClick={() => onOpenPatientRecords?.(patientRequest)}
+        >
+          View Patient Records
+        </button>
+      </div>
       <div className="section-content">{body}</div>
     </section>
   );

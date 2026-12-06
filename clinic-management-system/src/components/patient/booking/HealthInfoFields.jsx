@@ -29,6 +29,18 @@ const OTHER_QUESTIONS = [
 
 export default function HealthInfoFields({ values, setField }) {
   const bind = (name) => ({ id: name, name, value: values[name] || '', onChange: (e) => setField(name, e.target.value) });
+  const bindDigits = (name) => ({
+    id: name,
+    name,
+    type: 'tel',
+    inputMode: 'numeric',
+    pattern: '[0-9]*',
+    maxLength: 15,
+    value: values[name] || '',
+    onChange: (event) => {
+      if (/^\d*$/.test(event.target.value)) setField(name, event.target.value);
+    },
+  });
   const answerCheckbox = (name, question) => (
     <label className="health-answer">
       <input
@@ -55,7 +67,7 @@ export default function HealthInfoFields({ values, setField }) {
 
   return (
     <>
-      <div className="section-title">TO BE FILLED OUT BY THE STUDENT</div>
+      <div className="section-title">TO BE FILLED OUT BY THE PATIENT</div>
       <p className="health-intro">
         Check Yes for any item that applies; leave it unchecked for No. Please answer honestly as the basis for your
         medical clearance. For details such as allergens, medications, surgery, or animal bite date, add the information
@@ -105,8 +117,8 @@ export default function HealthInfoFields({ values, setField }) {
             </select>
           </div>
           <div className="field"><label htmlFor="emergencyAddress">Address</label><input {...bind('emergencyAddress')} maxLength={250} required /></div>
-          <div className="field"><label htmlFor="emergencyLandline">Landline telephone</label><input {...bind('emergencyLandline')} maxLength={30} /></div>
-          <div className="field"><label htmlFor="emergencyMobile">Mobile number</label><input {...bind('emergencyMobile')} maxLength={30} required /></div>
+          <div className="field"><label htmlFor="emergencyLandline">Landline Number</label><input {...bindDigits('emergencyLandline')} /></div>
+          <div className="field"><label htmlFor="emergencyMobile">Mobile Number</label><input {...bindDigits('emergencyMobile')} required /></div>
         </div>
       </fieldset>
       <fieldset className="health-group">
@@ -122,10 +134,6 @@ export default function HealthInfoFields({ values, setField }) {
           </label>
         </div>
       </fieldset>
-      <div className="privacy-note">
-        <strong>Privacy and prototype notice:</strong> This demonstration stores submitted data only in this browser.
-        Use fictional/sample information only.
-      </div>
     </>
   );
 }

@@ -13,10 +13,35 @@ import DentalExamination from './dental/DentalExamination';
  */
 export default function ClinicianWorkspace({ onChangePassword, onLogout, initialView = 'dashboard' }) {
   const [view, setView] = useState(initialView);
+  const [dashboardSearch, setDashboardSearch] = useState('');
+  const [dashboardSelection, setDashboardSelection] = useState(null);
+  const [lookupSearch, setLookupSearch] = useState('');
+  const [lookupPickedId, setLookupPickedId] = useState(null);
+  const openPatientRecords = (patient) => {
+    setLookupSearch(patient.studentId);
+    setLookupPickedId(patient.studentId);
+    setView('lookup');
+  };
   const views = {
-    dashboard: <ConsultationDashboard />,
+    dashboard: (
+      <ConsultationDashboard
+        search={dashboardSearch}
+        onSearchChange={setDashboardSearch}
+        selection={dashboardSelection}
+        onSelectionChange={setDashboardSelection}
+        onOpenPatientRecords={openPatientRecords}
+      />
+    ),
     logs: <CensusLogs />,
-    lookup: <PatientLookup />,
+    lookup: (
+      <PatientLookup
+        search={lookupSearch}
+        onSearchChange={setLookupSearch}
+        pickedId={lookupPickedId}
+        onPickedIdChange={setLookupPickedId}
+        allowAddVisit={false}
+      />
+    ),
     dental: <DentalExamination />,
   };
 
@@ -24,7 +49,7 @@ export default function ClinicianWorkspace({ onChangePassword, onLogout, initial
     <div className="container">
       <ClinicHeader
         title="Clinic Management System"
-        subtitle="Review student consultations and manage patient, census, and dental records."
+        subtitle="Review clinic requests and manage patient, visit-census, and dental records."
         tag={CLINIC_VIEWS.find((v) => v.key === view)?.tag}
         onChangePassword={onChangePassword}
         onLogout={onLogout}

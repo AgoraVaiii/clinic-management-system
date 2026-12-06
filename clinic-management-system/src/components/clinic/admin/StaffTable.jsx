@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { resetPassword, useAuth, DEFAULT_STAFF_PASSWORD } from '../../../services/staffStore';
 
+const ROLE_LABELS = { admin: 'Administrator', clinician: 'Clinician', dentist: 'Dentist', doctor: 'Doctor' };
+
 /** Admin table of staff accounts with "Reset Password". */
 export default function StaffTable() {
   const { accounts } = useAuth();
@@ -31,7 +33,7 @@ export default function StaffTable() {
                     <strong>{a.name}</strong>
                     <div className="staff-username">{a.username}</div>
                   </td>
-                  <td>{a.role === 'admin' ? 'Administrator' : 'Clinician'}</td>
+                  <td>{ROLE_LABELS[a.role] || 'Unknown'}</td>
                   <td><span className={`staff-pill ${isDefault ? 'pending' : ''}`}>{isDefault ? 'Default password' : 'Changed'}</span></td>
                   <td><button type="button" className="neutral" onClick={() => handleReset(a.username)}>Reset Password</button></td>
                 </tr>

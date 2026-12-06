@@ -2,7 +2,7 @@ import { useState } from 'react';
 import VisitMetaDialog from './VisitMetaDialog';
 
 const COLUMNS = [
-  ['Date', 'date'], ['Time', 'time'], ['Patient ID', 'studentId'], ['Name', 'name'], ['Program', 'course'],
+  ['Date', 'date'], ['Time', 'time'], ['Patient ID', 'studentId'], ['Name', 'name'], ['Course / Department', 'course'],
   ['Reason', 'purpose'], ['Service', 'service'], ['Category', 'category'], ['BP', 'bp'], ['Temperature', 'temperature'],
   ['Height', 'height'], ['Weight', 'weight'], ['Diagnosis', 'diagnosis'], ['Physician', 'physician'], ['Assistance', 'assistance'],
 ];

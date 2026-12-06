@@ -4,7 +4,7 @@ import StaffCreateForm from './StaffCreateForm';
 import StaffTable from './StaffTable';
 
 /**
- * Administrator workspace: staff stats, create clinician, manage accounts.
+ * Administrator workspace: staff stats, create accounts, and manage accounts.
  * Props: onChangePassword, onLogout (optional)
  */
 export default function AdminDashboard({ onChangePassword, onLogout }) {
@@ -12,6 +12,8 @@ export default function AdminDashboard({ onChangePassword, onLogout }) {
   const stats = [
     ['Total staff accounts', accounts.length],
     ['Clinician accounts', accounts.filter((a) => a.role === 'clinician').length],
+    ['Doctor accounts', accounts.filter((a) => a.role === 'doctor').length],
+    ['Dentist accounts', accounts.filter((a) => a.role === 'dentist').length],
     ['Using default password', accounts.filter((a) => a.password === DEFAULT_STAFF_PASSWORD).length],
   ];
 

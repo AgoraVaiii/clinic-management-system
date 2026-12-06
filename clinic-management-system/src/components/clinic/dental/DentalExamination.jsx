@@ -6,10 +6,10 @@ import { DENTAL_TEETH, DENTAL_TYPES, dentalTypeForTooth } from '../../../constan
 import Modal from '../../common/Modal';
 
 /** Interactive odontogram for marking teeth during an oral examination. */
-export default function DentalExamination() {
+export default function DentalExamination({ initialPatientId = '', consultationId = null, onRecordAdded }) {
   const state = useClinicState();
   const [search, setSearch] = useState('');
-  const [patientId, setPatientId] = useState('');
+  const [patientId, setPatientId] = useState(initialPatientId);
   const [selected, setSelected] = useState(() => new Set());
   const [remarks, setRemarks] = useState('');
   const [successOpen, setSuccessOpen] = useState(false);
@@ -57,11 +57,12 @@ export default function DentalExamination() {
 
   async function handleAddRecord() {
     if (!patient) return setMessage('Search and select a student before adding a dental record.');
-    const result = await saveDentalRecord(patient.studentId, sorted, remarks);
+    const result = await saveDentalRecord(patient.studentId, sorted, remarks, consultationId);
     if (!result.ok) return setMessage(result.error);
     setMessage(`Dental record added for ${patient.name}.`);
     setSavedPatientName(patient.name);
     setSuccessOpen(true);
+    onRecordAdded?.();
   }
 
   const sorted = [...selected.keys()].sort((a, b) => a - b);
@@ -76,10 +77,10 @@ export default function DentalExamination() {
         <h1>Dental examination</h1>
         <p>Mark teeth for review during the oral examination.</p>
         <section className="dental-panel dental-search no-print">
-          <label htmlFor="dentalPatientSearch">Search student</label>
-          <input id="dentalPatientSearch" type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Enter student name or ID" />
+          <label htmlFor="dentalPatientSearch">Search patient name or ID</label>
+          <input id="dentalPatientSearch" type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search patient name or ID" disabled={!!consultationId} />
           <div className="dental-patient-matches">
-            {matches.map((student) => (
+            {!consultationId && matches.map((student) => (
               <button type="button" key={student.studentId} className={patientId === student.studentId ? 'active' : ''} onClick={() => { setPatientId(student.studentId); setSearch(student.name); setMessage(`${student.name} selected.`); }}>
                 {student.name} · {student.studentId}
               </button>

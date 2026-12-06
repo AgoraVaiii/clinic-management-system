@@ -7,19 +7,18 @@ export const COURSE_FILTERS = ['BSIT', 'BSBA', 'BSHM', 'BSED', 'BSCRIM'];
 /** Clinician views in tab order. `tag` is shown in the header. */
 export const CLINIC_VIEWS = [
   { key: 'dashboard', label: 'Consultation Dashboard', icon: '▦', tag: 'CLINIC DASHBOARD' },
-  { key: 'logs', label: 'Census & Logs', tag: 'CENSUS & LOGS' },
-  { key: 'lookup', label: 'Patient Lookup', tag: 'PATIENT LOOKUP' },
-  { key: 'dental', label: 'Dental Examination', tag: 'DENTAL EXAMINATION' },
+  { key: 'logs', label: 'Clinic Census & Visit Logs', tag: 'CLINIC CENSUS & VISIT LOGS' },
+  { key: 'lookup', label: 'Patient Records Search', tag: 'PATIENT RECORDS SEARCH' },
 ];
 
-/** Visit documentation (Census & Logs / Patient Lookup). */
+/** Visit documentation (Clinic Census & Visit Logs / Patient Records Search). */
 export const SERVICE_TYPES = [
   'Medical consultation', 'Medical certificate issuance', 'Surveying', 'Wound dressing',
   'Laboratory result interpretation', 'Emergency assistance', 'Other',
 ];
 export const CASE_CATEGORIES = ['Dog bite', 'Influenza', 'Psychological concern', 'Emergency assistance', 'Other'];
 
-/** Patient medical history fields (Patient Lookup). */
+/** Patient medical history fields (Patient Records Search). */
 export const PROFILE_FIELDS = {
   age: 'Age',
   address: 'Address',

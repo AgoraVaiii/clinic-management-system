@@ -1,11 +1,10 @@
 import { useState } from 'react';
-import { downloadFile } from '../../../utils/format';
 
 /**
- * Shown after a booking is submitted: referral code, copy, download, view status.
- * Props: request, onViewStatus(code), onBookAgain
+ * Shown after a booking is submitted: referral code, copy, and view status.
+ * Props: request, onViewStatus(code)
  */
-export default function BookingSuccess({ request, onViewStatus, onBookAgain }) {
+export default function BookingSuccess({ request, onViewStatus }) {
   const [copyFeedback, setCopyFeedback] = useState('');
   const code = request.externalRequestId;
 
@@ -18,11 +17,6 @@ export default function BookingSuccess({ request, onViewStatus, onBookAgain }) {
     }
   }
 
-  function handleDownload() {
-    const payload = { format: 'clinic-booking-request-v2', request };
-    downloadFile(`clinic-booking-${code}.json`, JSON.stringify(payload, null, 2), 'application/json');
-  }
-
   return (
     <section className="success-panel" aria-live="polite">
       <h3>Medical request submitted!</h3>
@@ -32,8 +26,6 @@ export default function BookingSuccess({ request, onViewStatus, onBookAgain }) {
       <div className="actions" style={{ justifyContent: 'flex-start' }}>
         <button type="button" className="btn success-btn" onClick={handleCopy}>Copy Referral Code</button>
         <button type="button" className="btn secondary" onClick={() => onViewStatus?.(code)}>View Booking Status</button>
-        <button type="button" className="btn secondary" onClick={handleDownload}>Download Request File</button>
-        <button type="button" className="btn secondary" onClick={onBookAgain}>Book Again</button>
       </div>
       <p className="hint" aria-live="polite">{copyFeedback}</p>
     </section>

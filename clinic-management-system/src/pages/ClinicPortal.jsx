@@ -5,8 +5,9 @@ import LoginScreen from '../components/clinic/auth/LoginScreen';
 import ChangePasswordDialog from '../components/clinic/auth/ChangePasswordDialog';
 import ClinicianWorkspace from '../components/clinic/ClinicianWorkspace';
 import AdminDashboard from '../components/clinic/admin/AdminDashboard';
+import ProfessionalWorkspace from '../components/clinic/ProfessionalWorkspace';
 
-/** Route: /clinic — staff login, then the clinician or admin workspace depending on role. */
+/** Route: /clinic — staff login, then the workspace matching the staff role. */
 export default function ClinicPortal() {
   const { session } = useAuth();
   const [passwordDialog, setPasswordDialog] = useState({ open: false, isDefaultPrompt: false });
@@ -29,7 +30,11 @@ export default function ClinicPortal() {
   const workspaceProps = { onChangePassword: () => openPassword(false), onLogout: handleLogout };
   return (
     <ClinicScope>
-      {session.role === 'admin' ? <AdminDashboard {...workspaceProps} /> : <ClinicianWorkspace {...workspaceProps} />}
+      {session.role === 'admin'
+        ? <AdminDashboard {...workspaceProps} />
+        : session.role === 'doctor' || session.role === 'dentist'
+          ? <ProfessionalWorkspace {...workspaceProps} role={session.role} providerName={session.name} />
+          : <ClinicianWorkspace {...workspaceProps} />}
       <ChangePasswordDialog
         open={passwordDialog.open}
         isDefaultPrompt={passwordDialog.isDefaultPrompt}

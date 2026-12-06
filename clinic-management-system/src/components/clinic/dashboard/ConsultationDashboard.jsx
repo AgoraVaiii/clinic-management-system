@@ -1,6 +1,6 @@
-import { useState } from 'react';
 import { useClinicState } from '../../../services/clinicStore';
 import { findDashboardItem } from '../../../services/clinicService';
+import useControllableState from '../../../hooks/useControllableState';
 import Request from './Request';
 import Queue from './Queue';
 import AboutTheForms from './AboutTheForms';
@@ -10,10 +10,16 @@ import StudentHistory from './StudentHistory';
  * Consultation Dashboard = Request + Queue + About the Forms + History of the Student.
  * The dashboard owns the current selection and passes it down to all four panels.
  */
-export default function ConsultationDashboard() {
+export default function ConsultationDashboard({
+  search: searchValue,
+  onSearchChange,
+  selection: selectionValue,
+  onSelectionChange,
+  onOpenPatientRecords,
+}) {
   const state = useClinicState();
-  const [search, setSearch] = useState('');
-  const [selection, setSelection] = useState(null); // { id, type: 'request' | 'queue' }
+  const [search, setSearch] = useControllableState(searchValue, onSearchChange, '');
+  const [selection, setSelection] = useControllableState(selectionValue, onSelectionChange, null);
   const selected = findDashboardItem(state, selection);
   const query = search.trim().toLowerCase();
   const matchesSearch = (item) =>
@@ -44,14 +50,14 @@ export default function ConsultationDashboard() {
           onSelect={(q) => setSelection({ id: q.id, type: 'queue' })}
         />
         <div className="right-content">
-          <AboutTheForms selection={selection} onSelectionChange={setSelection} />
+          <AboutTheForms
+            selection={selection}
+            onSelectionChange={setSelection}
+            onOpenPatientRecords={onOpenPatientRecords}
+          />
           <StudentHistory student={selected} />
         </div>
       </main>
-      <p className="notice">
-        DEMO ONLY — All records are fictional. Changes use browser-only demo transactions and are saved in
-        localStorage, which is not secure medical data storage. Never enter real patient or student health information.
-      </p>
     </section>
   );
 }

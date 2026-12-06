@@ -74,7 +74,7 @@ export async function cancelAppointment(id, reason) {
   });
 }
 
-/** Completes a confirmed appointment and saves its examination record in one step. */
+/** Saves the clinician's intake and routes an accepted request to its provider. */
 export async function completeConsultation(queueId, record) {
   const error = validateRecordInput(record, { requireVitals: true });
   if (error) return fail(error);
@@ -82,6 +82,8 @@ export async function completeConsultation(queueId, record) {
     const i = data.queue.findIndex((s) => s.id === queueId);
     if (i < 0) throw Error('Consultation is no longer in the confirmed queue.');
     const student = data.queue[i];
+    const isDental = String(student.serviceType || '').trim().toLowerCase() === 'dental consultation';
+    const service = student.serviceType || 'Medical consultation';
     const entry = formatRecordVitals({
       ...record,
       studentId: student.studentId,
@@ -92,11 +94,45 @@ export async function completeConsultation(queueId, record) {
     });
     const recordId = `new-${data.nextRecordId++}`;
     data.medicalRecords.unshift({
-      ...entry, id: recordId, consultationId: student.id, time: record.time || new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false }), service: 'Medical consultation',
+      ...entry,
+      id: recordId,
+      consultationId: student.id,
+      time: record.time || new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false }),
+      service,
     });
     data.queue.splice(i, 1);
-    data.consultations.unshift({ ...student, status: 'Completed', recordId, closedAt: new Date().toISOString() });
-    addAudit(data, 'COMPLETED', `${student.studentId} medical record ${recordId}`);
+    data.consultations.unshift({
+      ...student,
+      status: isDental ? 'Awaiting dentist' : 'Awaiting doctor',
+      recordId,
+      referredAt: new Date().toISOString(),
+    });
+    addAudit(data, isDental ? 'REFERRED_TO_DENTIST' : 'REFERRED_TO_DOCTOR', `${student.studentId} medical record ${recordId}`);
+    rebuildStudentDirectory(data);
+  });
+}
+
+/** Saves a doctor's clinical note and closes its assigned consultation. */
+export async function completeProviderConsultation(consultationId, record, providerName) {
+  const error = validateRecordInput(record, { requireVitals: true });
+  if (error) return fail(error);
+  if (!String(providerName || '').trim()) return fail('The doctor account must have a display name.');
+  return commitChange((data) => {
+    const consultation = data.consultations.find((item) => item.id === consultationId);
+    if (!consultation || consultation.status !== 'Awaiting doctor')
+      throw Error('This consultation is no longer awaiting a doctor.');
+    const current = data.medicalRecords.find((item) => String(item.id) === String(consultation.recordId));
+    if (!current) throw Error('The intake record for this consultation could not be found.');
+    Object.assign(current, formatRecordVitals({
+      ...current,
+      ...record,
+      physician: String(providerName).trim(),
+      service: consultation.serviceType || current.service,
+    }));
+    consultation.status = 'Completed';
+    consultation.doctorName = String(providerName).trim();
+    consultation.closedAt = new Date().toISOString();
+    addAudit(data, 'DOCTOR_CONSULTATION_COMPLETED', `${consultation.studentId} medical record ${current.id}`);
     rebuildStudentDirectory(data);
   });
 }
@@ -185,12 +221,19 @@ export async function saveVisitMeta(recordId, meta) {
   });
 }
 
-export async function saveDentalRecord(studentId, teeth, remarks = '') {
+export async function saveDentalRecord(studentId, teeth, remarks = '', consultationId = null) {
   if (!studentId) return fail('Select a student first.');
   if (!Array.isArray(teeth) || !teeth.length) return fail('Mark at least one tooth before adding the dental record.');
   return commitChange((data) => {
     const student = data.students.find((s) => s.studentId === studentId);
     if (!student) throw Error('Patient not found.');
+    const consultation = consultationId
+      ? data.consultations.find((item) => item.id === consultationId)
+      : null;
+    if (consultationId && (!consultation || consultation.status !== 'Awaiting dentist'))
+      throw Error('This dental consultation is no longer awaiting a dentist.');
+    if (consultation && consultation.studentId !== studentId)
+      throw Error('The selected patient does not match this dental consultation.');
     const entry = {
       id: `dental-${data.nextRecordId++}`,
       studentId,
@@ -203,13 +246,17 @@ export async function saveDentalRecord(studentId, teeth, remarks = '') {
       remarks: String(remarks || '').trim(),
     };
     data.dentalRecords.unshift(entry);
-    addAudit(data, 'DENTAL_RECORD_CREATED', `${studentId} teeth ${teeth.map((t) => t.number).join(', ')}`);
+    if (consultation) {
+      consultation.status = 'Completed';
+      consultation.dentalRecordId = entry.id;
+      consultation.closedAt = new Date().toISOString();
+    }
+    addAudit(data, 'DENTAL_RECORD_CREATED', `${studentId} teeth ${teeth.join(', ')}`);
+    if (consultation) addAudit(data, 'DENTAL_CONSULTATION_COMPLETED', `${studentId} dental record ${entry.id}`);
   });
 }
 
 // ---------------------------------------------------------------- patient side
-
-export const DEMO_CODES = { pending: 'DEMO-PENDING-2026', accepted: 'DEMO-ACCEPTED-2026' };
 
 function newReferralCode() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -220,7 +267,7 @@ function newReferralCode() {
 }
 
 function knownCodes(data) {
-  const codes = new Set(Object.values(DEMO_CODES));
+  const codes = new Set();
   for (const list of ['requests', 'queue', 'consultations'])
     for (const row of data[list]) if (row.externalRequestId) codes.add(row.externalRequestId);
   return codes;
@@ -367,24 +414,13 @@ export function lookupReferral(rawCode) {
   const state = getState();
   for (const [list, status] of [['requests', 'Pending'], ['queue', 'Accepted'], ['consultations', null]]) {
     const row = state[list].find((x) => String(x.externalRequestId || '').toUpperCase() === code);
-    if (row) return { record: row, status: status || row.status || 'Completed' };
-  }
-  if (code === DEMO_CODES.pending)
-    return { record: { externalRequestId: code, visitorType: 'Student', name: 'Demo Student' }, status: 'Pending' };
-  if (code === DEMO_CODES.accepted) {
-    const d = new Date();
-    d.setDate(d.getDate() + 3);
-    return {
-      record: {
-        externalRequestId: code,
-        visitorType: 'Guest',
-        name: 'Demo Guest',
-        assignedDate: d.toLocaleDateString('en-CA'),
-        assignedTime: '09:30',
-        remarks: 'Please arrive 10 minutes early and proceed to the clinic reception.',
-      },
-      status: 'Accepted',
-    };
+    if (row) {
+      const currentStatus = status || row.status || 'Completed';
+      const visibleStatus = currentStatus === 'Awaiting doctor' || currentStatus === 'Awaiting dentist'
+        ? 'Accepted'
+        : currentStatus;
+      return { record: row, status: visibleStatus };
+    }
   }
   return null;
 }

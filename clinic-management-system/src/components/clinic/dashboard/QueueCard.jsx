@@ -5,5 +5,5 @@ import StudentCard from './StudentCard';
  * Props: item (queue object), active (bool), onSelect(item)
  */
 export default function QueueCard({ item, active, onSelect }) {
-  return <StudentCard item={item} active={active} onSelect={onSelect} statusLabel="Confirmed" statusClass="confirmed" />;
+  return <StudentCard item={item} active={active} onSelect={onSelect} statusLabel="In Queue" statusClass="confirmed" />;
 }

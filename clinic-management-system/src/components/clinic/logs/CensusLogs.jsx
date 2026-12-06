@@ -31,7 +31,7 @@ function exportCsv(rows) {
   downloadFile('clinic-visit-census.csv', csv, 'text/csv;charset=utf-8');
 }
 
-/** "Census & Logs" view: visit counts by category/service and daily visit logs. */
+/** "Clinic Census & Visit Logs" view: visit counts by category/service and daily visit logs. */
 export default function CensusLogs() {
   const { medicalRecords } = useClinicState();
   const [filters, setFilters] = useState(EMPTY_FILTERS);
@@ -55,7 +55,7 @@ export default function CensusLogs() {
   return (
     <section className="view">
       <section className="panel">
-        <div className="panel-title">CENSUS &amp; LOGS <span className="count">{rows.length} VISITS | {days.size} DAYS</span></div>
+        <div className="panel-title">CLINIC CENSUS &amp; VISIT LOGS <span className="count">{rows.length} VISITS | {days.size} DAYS</span></div>
         <div className="records-toolbar">
           <div className="records-filters">
             <input type="search" placeholder="Search ID, name, reason or diagnosis" aria-label="Search visits" value={filters.search} onChange={set('search')} />

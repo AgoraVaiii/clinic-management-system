@@ -35,9 +35,6 @@ export default function LoginScreen({ onLoggedIn }) {
         </label>
         <button type="submit">Log In</button>
         <div className="login-error" role="alert" aria-live="polite">{error || notice}</div>
-        <p className="login-hint">
-          Prototype only · Initial accounts: <strong>admin</strong> or <strong>clinician</strong> · Default password: <strong>123456</strong>
-        </p>
       </form>
     </section>
   );

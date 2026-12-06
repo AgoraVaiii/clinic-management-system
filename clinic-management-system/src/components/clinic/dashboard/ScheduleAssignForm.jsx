@@ -26,7 +26,7 @@ export default function ScheduleAssignForm({ request, onConfirmed, onDeclined })
   return (
     <div className="concern">
       <h4>Accept Consultation Request</h4>
-      <p>The student has submitted a request. Accept it to add the student to the clinic queue.</p>
+      <p>The patient has submitted a request. Accept it to add them to the clinic queue.</p>
       <div className="queue-details">
         <div>
           <label htmlFor="requestRemarks">REMARKS / INSTRUCTIONS</label>

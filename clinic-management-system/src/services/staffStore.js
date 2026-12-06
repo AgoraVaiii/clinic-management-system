@@ -71,16 +71,17 @@ export function logout(notice = '') {
 
 const isAdmin = () => auth.session?.role === 'admin';
 
-export function createClinician(name, username) {
+export function createStaffAccount(name, username, role) {
   if (!isAdmin()) return { ok: false, error: 'Only administrators can create accounts.' };
   const cleanName = String(name).trim();
   const cleanUser = String(username).trim().toLowerCase();
   try {
     const accounts = readAccounts();
     if (!cleanName || !/^[a-z0-9_.-]{3,40}$/.test(cleanUser)) return { ok: false, error: 'Enter a valid name and username.' };
+    if (!['clinician', 'dentist', 'doctor'].includes(role)) return { ok: false, error: 'Select a valid staff role.' };
     if (accounts.some((a) => a.username === cleanUser)) return { ok: false, error: 'This username is already in use.' };
-    saveAccounts([...accounts, { name: cleanName, username: cleanUser, role: 'clinician', password: DEFAULT_STAFF_PASSWORD }]);
-    return { ok: true, message: `Account created: ${cleanUser} / ${DEFAULT_STAFF_PASSWORD}` };
+    saveAccounts([...accounts, { name: cleanName, username: cleanUser, role, password: DEFAULT_STAFF_PASSWORD }]);
+    return { ok: true, message: `${role[0].toUpperCase()}${role.slice(1)} account created: ${cleanUser} / ${DEFAULT_STAFF_PASSWORD}` };
   } catch {
     return { ok: false, error: 'Unable to save account. Check browser storage.' };
   }

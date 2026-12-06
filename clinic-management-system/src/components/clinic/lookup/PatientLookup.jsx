@@ -7,12 +7,20 @@ import { PROFILE_FIELDS } from '../../../constants/options';
 import jawImage from '../../../assets/dental-jaw.png';
 import { DENTAL_TEETH, dentalTypeForTooth } from '../../../constants/dental';
 import Modal from '../../common/Modal';
+import useControllableState from '../../../hooks/useControllableState';
+import PatientVisitHistoryTable from '../records/PatientVisitHistoryTable';
 
-/** "Patient Lookup" view: find a patient by ID or surname and see their full record. */
-export default function PatientLookup() {
+/** "Patient Records Search" view: find a patient by ID or surname and see their full record. */
+export default function PatientLookup({
+  search: searchValue,
+  onSearchChange,
+  pickedId: pickedIdValue,
+  onPickedIdChange,
+  allowAddVisit = true,
+}) {
   const state = useClinicState();
-  const [search, setSearch] = useState('');
-  const [pickedId, setPickedId] = useState(null);
+  const [search, setSearch] = useControllableState(searchValue, onSearchChange, '');
+  const [pickedId, setPickedId] = useControllableState(pickedIdValue, onPickedIdChange, null);
   const [editingProfile, setEditingProfile] = useState(false);
   const [addingVisit, setAddingVisit] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -80,7 +88,7 @@ export default function PatientLookup() {
   return (
     <section className="view">
       <section className="panel">
-            <div className="panel-title">PATIENT LOOKUP</div>
+            <div className="panel-title">PATIENT RECORDS SEARCH</div>
             <div className="records-filters">
               <input type="search" placeholder="Enter patient ID or surname" aria-label="Patient ID or surname" value={search} onChange={(e) => setSearch(e.target.value)} />
             </div>
@@ -128,7 +136,9 @@ export default function PatientLookup() {
                     )}
                     <div className="actions">
                       <button type="button" className="approve" onClick={() => setEditingProfile(true)}>Edit medical history</button>
-                      <button type="button" className="neutral" onClick={() => setAddingVisit(true)}>Add visit</button>
+                      {allowAddVisit && (
+                        <button type="button" className="neutral" onClick={() => setAddingVisit(true)}>Add visit</button>
+                      )}
                       <button type="button" className="decline" onClick={() => { setDeleteError(''); setDeleteOpen(true); }}>Delete record</button>
                     </div>
                     <div className="history-heading visit-history-heading">
@@ -137,41 +147,32 @@ export default function PatientLookup() {
                         {studentRecordOpen ? 'View visit history' : 'View student record'}
                       </button>
                     </div>
+                    {studentRecordOpen ? (
                     <div className="records-table-wrap visit-history-inline">
                       <table className="records-table visit-history-table">
                         <thead>
-                          {studentRecordOpen ? (
-                            <>
-                              <tr>
-                                <th rowSpan="2">Date and Time</th>
-                                <th colSpan="3">Vital Signs</th>
-                                <th rowSpan="2">Chief Complaint</th>
-                                <th colSpan="2">Subjective and Objective Complaints</th>
-                                <th rowSpan="2">Impression/Diagnosis</th>
-                                <th rowSpan="2">Treatment/Management</th>
-                                <th rowSpan="2">Doctor</th>
-                                <th rowSpan="2">NOD</th>
-                                <th rowSpan="2">Remark</th>
-                              </tr>
-                              <tr>
-                                <th>BP</th>
-                                <th>PR</th>
-                                <th>RR</th>
-                                <th>Subjective</th>
-                                <th>Objective</th>
-                              </tr>
-                            </>
-                          ) : (
-                            <tr>
-                              {['Date', 'Time', 'Patient ID', 'Name', 'Program', 'Reason', 'Service', 'Category', 'BP', 'Temperature', 'Height', 'Weight', 'Diagnosis', 'Physician', 'Assistance'].map((heading) => (
-                                <th key={heading}>{heading}</th>
-                              ))}
-                            </tr>
-                          )}
+                          <tr>
+                            <th rowSpan="2">Date and Time</th>
+                            <th colSpan="3">Vital Signs</th>
+                            <th rowSpan="2">Chief Complaint</th>
+                            <th colSpan="2">Subjective and Objective Complaints</th>
+                            <th rowSpan="2">Impression/Diagnosis</th>
+                            <th rowSpan="2">Treatment/Management</th>
+                            <th rowSpan="2">Doctor</th>
+                            <th rowSpan="2">NOD</th>
+                            <th rowSpan="2">Remark</th>
+                          </tr>
+                          <tr>
+                            <th>BP</th>
+                            <th>PR</th>
+                            <th>RR</th>
+                            <th>Subjective</th>
+                            <th>Objective</th>
+                          </tr>
                         </thead>
                         <tbody>
                           {patientRecords.length ? (
-                            patientRecords.map((record) => studentRecordOpen ? (
+                            patientRecords.map((record) => (
                               <tr key={record.id}>
                                 <td>{[record.date, record.time].filter(Boolean).join(' ') || 'Not recorded'}</td>
                                 <td>{record.bp || 'Not recorded'}</td>
@@ -186,31 +187,16 @@ export default function PatientLookup() {
                                 <td>{record.nod || 'Not recorded'}</td>
                                 <td>{record.remarks || record.assistance || 'Not recorded'}</td>
                               </tr>
-                            ) : (
-                              <tr key={record.id}>
-                                <td>{record.date || 'Not recorded'}</td>
-                                <td>{record.time || 'Not recorded'}</td>
-                                <td>{record.studentId || patient.studentId}</td>
-                                <td>{record.name || patient.name}</td>
-                                <td>{record.course || patient.course || 'Not recorded'}</td>
-                                <td>{record.chiefComplaint || record.purpose || 'Not recorded'}</td>
-                                <td>{record.service || 'Not recorded'}</td>
-                                <td>{record.category || 'Unclassified'}</td>
-                                <td>{record.bp || 'Not recorded'}</td>
-                                <td>{record.temperature || 'Not recorded'}</td>
-                                <td>{record.height || 'Not recorded'}</td>
-                                <td>{record.weight || 'Not recorded'}</td>
-                                <td>{record.impression || record.diagnosis || 'Not recorded'}</td>
-                                <td>{record.doctor || record.physician || 'Not recorded'}</td>
-                                <td>{record.assistance || record.remarks || 'Not recorded'}</td>
-                              </tr>
                             ))
                           ) : (
-                            <tr><td colSpan={studentRecordOpen ? 12 : 15} className="empty">No visits recorded.</td></tr>
+                            <tr><td colSpan="12" className="empty">No visits recorded.</td></tr>
                           )}
                         </tbody>
                       </table>
                     </div>
+                    ) : (
+                      <PatientVisitHistoryTable records={patientRecords} patient={patient} />
+                    )}
                   </>
                 ) : (
                   <div className="empty">Select a patient to see their individual record.</div>
