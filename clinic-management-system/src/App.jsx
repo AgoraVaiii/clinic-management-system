@@ -1,7 +1,4 @@
-import { useEffect } from 'react';
 import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom';
-import { refreshClinicState } from './services/clinicStore';
-import { withLoading } from './services/loadingStore';
 import LoadingOverlay from './components/common/LoadingOverlay';
 import PatientPortal from './pages/PatientPortal';
 import ClinicPortal from './pages/ClinicPortal';
@@ -25,7 +22,7 @@ function NotFound() {
  *  /sample           blank page you edit to try a component (testing only)
  */
 export default function App() {
-  useEffect(() => { void withLoading('Loading clinic data...', refreshClinicState); }, []);
+  // Clinic data is staff-only; ClinicPortal loads it after sign-in. Patient pages never read it.
   return (
     <BrowserRouter>
       <LoadingOverlay />

@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { login, useAuth } from '../../../services/staffStore';
 
 /**
- * Staff login form. Props: onLoggedIn({ usedDefaultPassword })
- * Prototype accounts: admin / clinician, default password 123456.
+ * Staff login form. Accounts are created by an administrator on the server.
+ * Props: onLoggedIn({ mustChangePassword })
  */
 export default function LoginScreen({ onLoggedIn }) {
   const { notice } = useAuth();
@@ -11,12 +11,13 @@ export default function LoginScreen({ onLoggedIn }) {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
-    const result = login(username, password);
+    const result = await login(username, password);
     if (!result.ok) return setError(result.error);
     setError('');
-    onLoggedIn?.({ usedDefaultPassword: result.usedDefaultPassword });
+    setPassword('');
+    onLoggedIn?.({ mustChangePassword: result.mustChangePassword });
   }
 
   return (

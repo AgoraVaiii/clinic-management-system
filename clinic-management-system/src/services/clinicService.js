@@ -8,29 +8,24 @@ import { commitChange, getState, addAudit, rebuildStudentDirectory, refreshClini
 import { normalizeCourse, todayIso } from '../utils/format';
 import { formatRecordVitals, validateRecordInput } from '../utils/validation';
 import { withLoading } from './loadingStore';
+import { apiRequest, errorMessage, NETWORK_ERROR } from './apiClient';
 
 const fail = (error) => ({ ok: false, error });
 const isDatabaseId = (id) => typeof id === 'string' && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(id);
-const apiBase = () => import.meta.env.VITE_API_BASE_URL || 'https://testing-production-0073eb82.up.railway.app';
-
 function postDatabaseAction(path, body = {}, message = 'Saving changes...') {
   return withLoading(message, () => sendDatabaseAction(path, body));
 }
 
+/** Staff workflow action: sends the bearer token, then reloads the staff read model. */
 async function sendDatabaseAction(path, body) {
   try {
-    const response = await fetch(`${apiBase()}${path}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    });
-    const payload = await response.json().catch(() => ({}));
-    if (!response.ok) return fail(payload.error || `Backend returned HTTP ${response.status}.`);
+    const result = await apiRequest(path, { method: 'POST', body });
+    if (!result.ok) return fail(errorMessage(result));
     const refreshed = await refreshClinicState();
     if (!refreshed.ok) return fail(refreshed.error);
-    return { ok: true, ...payload };
+    return { ok: true, ...result.payload };
   } catch {
-    return fail('Could not reach the clinic API. Check that Spring Boot is running.');
+    return fail(NETWORK_ERROR);
   }
 }
 
@@ -353,35 +348,32 @@ export async function submitBooking(form) {
   return withLoading('Submitting your booking...', () => sendBooking(payload));
 }
 
+/** Public patient booking. Does not read /api/demo/state, which is staff-only. */
 async function sendBooking(payload) {
   try {
-    const response = await fetch(`${apiBase()}/api/demo/requests`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
-    });
-    const result = await response.json().catch(() => ({}));
-    if (!response.ok) return fail(result.error || `Backend returned HTTP ${response.status}.`);
-    const refreshed = await refreshClinicState();
-    if (!refreshed.ok) return fail(refreshed.error);
-    return { ok: true, request: result };
+    const result = await apiRequest('/api/demo/requests', { method: 'POST', body: payload, auth: false });
+    if (!result.ok) return fail(errorMessage(result));
+    return { ok: true, request: result.payload };
   } catch {
-    return fail('Could not reach the clinic API. Check that Spring Boot is running.');
+    return fail(NETWORK_ERROR);
   }
 }
 
-/** Finds a booking by referral code. Returns { record, status } or null. */
+/**
+ * Looks up a booking by referral code through the public status endpoint.
+ * Returns { ok: true, found: { record, status } | null } or { ok: false, error }.
+ */
 export function lookupReferral(rawCode) {
   const code = text(rawCode).toUpperCase();
-  if (!code) return null;
-  const state = getState();
-  for (const [list, status] of [['requests', 'Pending'], ['queue', 'Accepted'], ['consultations', null]]) {
-    const row = state[list].find((x) => String(x.externalRequestId || '').toUpperCase() === code);
-    if (row) {
-      const currentStatus = status || row.status || 'Completed';
-      const visibleStatus = currentStatus === 'Awaiting doctor' || currentStatus === 'Awaiting dentist'
-        ? 'Accepted'
-        : currentStatus;
-      return { record: row, status: visibleStatus };
+  if (!code) return Promise.resolve({ ok: true, found: null });
+  return withLoading('Checking referral code...', async () => {
+    try {
+      const result = await apiRequest(`/api/demo/requests/${encodeURIComponent(code)}`, { auth: false });
+      if (result.status === 404) return { ok: true, found: null };
+      if (!result.ok) return fail(errorMessage(result));
+      return { ok: true, found: { record: result.payload.record, status: result.payload.status } };
+    } catch {
+      return fail(NETWORK_ERROR);
     }
-  }
-  return null;
+  });
 }

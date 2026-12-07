@@ -1,152 +1,185 @@
 /**
- * Staff accounts and login session (prototype only).
+ * Staff accounts and sign-in session, backed by the Spring Boot API (/api/staff/**).
  *
- * Accounts are stored in localStorage with plain-text passwords. This is NOT secure
- * authentication; a real deployment must authenticate on the server (e.g. Spring Security)
- * and store hashed passwords. Do not use real credentials.
- *
- * The session lives in memory only, so reloading the page requires a new login (same as the
- * original HTML).
+ * Accounts live in the server database. The browser only keeps the bearer token and the signed-in
+ * user's public details in sessionStorage (see apiClient.js). Passwords are never stored here.
+ * Every action returns a Promise of { ok: true, ... } or { ok: false, error }.
  */
 import { useSyncExternalStore } from 'react';
+import {
+  apiRequest, clearStoredSession, errorMessage, getStoredSession, NETWORK_ERROR, onUnauthorized, writeStoredSession,
+} from './apiClient';
+import { resetClinicState } from './clinicStore';
+import { withLoading } from './loadingStore';
 
-export const STAFF_KEY = 'clinic_staff_accounts_v1';
-export const DEFAULT_STAFF_PASSWORD = '123456';
+export const SESSION_EXPIRED_NOTICE = 'Your session expired. Please sign in again.';
 
-const initialStaff = () => [
-  { username: 'admin', name: 'Administrator', role: 'admin', password: DEFAULT_STAFF_PASSWORD },
-  { username: 'clinician', name: 'Demo Clinician', role: 'clinician', password: DEFAULT_STAFF_PASSWORD },
-];
+// ---------------------------------------------------------------- role mapping (the only place)
 
-function readAccounts() {
-  const raw = localStorage.getItem(STAFF_KEY);
-  if (raw === null) {
-    const seed = initialStaff();
-    localStorage.setItem(STAFF_KEY, JSON.stringify(seed));
-    return seed;
-  }
-  const data = JSON.parse(raw);
-  if (!Array.isArray(data)) throw Error('Invalid account store');
-  return data;
-}
+/** Backend roles are uppercase (ADMIN); the frontend uses lowercase (admin). */
+export const fromApiRole = (role) => String(role || '').toLowerCase();
+export const toApiRole = (role) => String(role || '').toUpperCase();
 
-function saveAccounts(accounts) {
-  localStorage.setItem(STAFF_KEY, JSON.stringify(accounts));
-  auth = { ...auth, accounts };
-  emit();
-}
+const toSession = (user) => ({
+  username: user.username,
+  name: user.displayName,
+  role: fromApiRole(user.role),
+  mustChangePassword: Boolean(user.mustChangePassword),
+});
 
-// auth = { session: {username, role, name} | null, notice: string, accounts: [] }
-let auth = { session: null, notice: '', accounts: [] };
-try { auth.accounts = readAccounts(); } catch { auth.notice = 'Account storage is unavailable.'; }
+const toAccount = (account) => ({
+  username: account.username,
+  name: account.displayName,
+  role: fromApiRole(account.role),
+  active: account.active,
+  mustChangePassword: account.mustChangePassword,
+  createdAt: account.createdAt,
+});
+
+// ---------------------------------------------------------------- store
+
+// auth = { session: {username, name, role, mustChangePassword} | null, notice: string, accounts: [] }
+const restored = getStoredSession();
+let auth = { session: restored ? toSession(restored.user) : null, notice: '', accounts: [] };
 
 const listeners = new Set();
 const emit = () => listeners.forEach((fn) => fn());
 const subscribe = (fn) => { listeners.add(fn); return () => listeners.delete(fn); };
 const getAuth = () => auth;
+const setAuth = (patch) => { auth = { ...auth, ...patch }; emit(); };
 
 /** React hook: { session, notice, accounts } */
 export function useAuth() {
   return useSyncExternalStore(subscribe, getAuth, getAuth);
 }
 
-/** Returns { ok, usedDefaultPassword } or { ok: false, error }. */
-export function login(username, password) {
+function endSession(notice) {
+  clearStoredSession();
+  resetClinicState();
+  setAuth({ session: null, accounts: [], notice });
+}
+
+// Any API call rejected with 401 while signed in ends the session.
+onUnauthorized(() => { if (auth.session) endSession(SESSION_EXPIRED_NOTICE); });
+
+function saveSession(token, expiresAt, user) {
+  writeStoredSession({ token, expiresAt, user });
+  setAuth({ session: toSession(user), notice: '' });
+}
+
+async function call(path, options) {
   try {
-    const name = String(username).trim().toLowerCase();
-    const account = readAccounts().find((a) => a.username === name && a.password === password);
-    if (!account) return { ok: false, error: 'Incorrect username or password.' };
-    auth = { ...auth, accounts: readAccounts(), notice: '', session: { username: account.username, role: account.role, name: account.name } };
-    emit();
-    return { ok: true, usedDefaultPassword: password === DEFAULT_STAFF_PASSWORD };
+    return await apiRequest(path, options);
   } catch {
-    return { ok: false, error: 'Account storage is unavailable. Enable browser storage and try again.' };
+    return { ok: false, status: 0, payload: { error: NETWORK_ERROR } };
   }
 }
 
-export function logout(notice = '') {
-  auth = { ...auth, session: null, notice };
-  emit();
+const fail = (result) => ({ ok: false, error: errorMessage(result) });
+
+// ---------------------------------------------------------------- sign-in
+
+/** Returns { ok: true, mustChangePassword } or { ok: false, error }. */
+export function login(username, password) {
+  return withLoading('Signing in...', async () => {
+    const result = await call('/api/staff/auth/login', {
+      method: 'POST', auth: false, body: { username: String(username).trim(), password },
+    });
+    if (!result.ok) return fail(result);
+    const { token, expiresAt, user } = result.payload;
+    saveSession(token, expiresAt, user);
+    return { ok: true, mustChangePassword: Boolean(user.mustChangePassword) };
+  });
 }
 
-const isAdmin = () => auth.session?.role === 'admin';
+/** Signs out locally at once and revokes the token on the server. */
+export async function logout(notice = '') {
+  const signedIn = Boolean(auth.session);
+  const request = signedIn ? call('/api/staff/auth/logout', { method: 'POST' }) : null;
+  endSession(notice);
+  if (request) await request;
+  return { ok: true };
+}
 
+/** Confirms a session restored from sessionStorage is still valid. */
+export async function verifySession() {
+  if (!auth.session || auth.session.mustChangePassword) return { ok: Boolean(auth.session) };
+  const result = await call('/api/staff/auth/me');
+  return result.ok ? { ok: true } : fail(result);
+}
+
+export function changePassword({ current, next, confirmation }) {
+  if (!auth.session) return Promise.resolve({ ok: false, error: 'You are not signed in.' });
+  if (next.length < 8) return Promise.resolve({ ok: false, error: 'Use at least 8 characters.' });
+  if (next !== confirmation) return Promise.resolve({ ok: false, error: 'Passwords do not match.' });
+  if (next === current) return Promise.resolve({ ok: false, error: 'Choose a password that is different from your current password.' });
+  return withLoading('Saving password...', async () => {
+    const result = await call('/api/staff/auth/change-password', {
+      method: 'POST', body: { currentPassword: current, newPassword: next },
+    });
+    if (!result.ok) return fail(result);
+    const current = getStoredSession();
+    if (current) saveSession(current.token, current.expiresAt, result.payload.user);
+    return { ok: true };
+  });
+}
+
+// ---------------------------------------------------------------- administrator actions
+
+/** Loads the staff account list into `accounts`. Admin only. */
+export async function refreshAccounts() {
+  if (auth.session?.role !== 'admin' || auth.session.mustChangePassword) return { ok: false, error: 'Only administrators can view accounts.' };
+  const result = await call('/api/staff/accounts');
+  if (!result.ok) return fail(result);
+  setAuth({ accounts: result.payload.map(toAccount) });
+  return { ok: true };
+}
+
+/** Returns { ok, message, username, temporaryPassword }. The temporary password is shown once. */
 export function createStaffAccount(name, username, role) {
-  if (!isAdmin()) return { ok: false, error: 'Only administrators can create accounts.' };
   const cleanName = String(name).trim();
   const cleanUser = String(username).trim().toLowerCase();
-  try {
-    const accounts = readAccounts();
-    if (!cleanName || !/^[a-z0-9_.-]{3,40}$/.test(cleanUser)) return { ok: false, error: 'Enter a valid name and username.' };
-    if (!['clinician', 'dentist', 'doctor'].includes(role)) return { ok: false, error: 'Select a valid staff role.' };
-    if (accounts.some((a) => a.username === cleanUser)) return { ok: false, error: 'This username is already in use.' };
-    saveAccounts([...accounts, { name: cleanName, username: cleanUser, role, password: DEFAULT_STAFF_PASSWORD }]);
-    return { ok: true, message: `${role[0].toUpperCase()}${role.slice(1)} account created: ${cleanUser} / ${DEFAULT_STAFF_PASSWORD}` };
-  } catch {
-    return { ok: false, error: 'Unable to save account. Check browser storage.' };
-  }
+  if (!cleanName || !/^[a-z0-9_.-]{3,40}$/.test(cleanUser)) return Promise.resolve({ ok: false, error: 'Enter a valid name and username.' });
+  if (!['clinician', 'dentist', 'doctor'].includes(role)) return Promise.resolve({ ok: false, error: 'Select a valid staff role.' });
+  return withLoading('Creating account...', async () => {
+    const result = await call('/api/staff/accounts', {
+      method: 'POST', body: { displayName: cleanName, username: cleanUser, role: toApiRole(role) },
+    });
+    if (!result.ok) return fail(result);
+    await refreshAccounts();
+    const account = toAccount(result.payload.account);
+    return {
+      ok: true,
+      username: account.username,
+      temporaryPassword: result.payload.temporaryPassword,
+      message: `${account.role[0].toUpperCase()}${account.role.slice(1)} account created: ${account.username}`,
+    };
+  });
 }
 
+/** Returns { ok, message, username, temporaryPassword }. */
 export function resetPassword(username) {
-  if (!isAdmin()) return { ok: false, error: 'Only administrators can reset passwords.' };
-  try {
-    const accounts = readAccounts();
-    const account = accounts.find((x) => x.username === username);
-    if (!account) return { ok: false, error: 'Account not found.' };
-    account.password = DEFAULT_STAFF_PASSWORD;
-    saveAccounts(accounts);
-    if (auth.session?.username === username) {
-      logout(`Your password was reset. Sign in again using ${DEFAULT_STAFF_PASSWORD}.`);
-      return { ok: true, loggedOut: true };
-    }
-    return { ok: true, message: `Password reset for ${username}. Temporary password: ${DEFAULT_STAFF_PASSWORD}.` };
-  } catch {
-    return { ok: false, error: 'Unable to reset password. Check browser storage.' };
-  }
+  return withLoading('Resetting password...', async () => {
+    const result = await call(`/api/staff/accounts/${encodeURIComponent(username)}/reset-password`, { method: 'POST' });
+    if (!result.ok) return fail(result);
+    await refreshAccounts();
+    return {
+      ok: true,
+      username,
+      temporaryPassword: result.payload.temporaryPassword,
+      message: `Password reset for ${username}. Their open sessions were signed out.`,
+    };
+  });
 }
 
+/** Deactivates the account on the server (history is kept). */
 export function deleteStaffAccount(username) {
-  if (!isAdmin()) return { ok: false, error: 'Only administrators can delete staff accounts.' };
-  if (auth.session.username === username) return { ok: false, error: 'You cannot delete the account you are currently signed in with.' };
-  try {
-    const accounts = readAccounts();
-    const account = accounts.find((item) => item.username === username);
-    if (!account) return { ok: false, error: 'Account not found.' };
-    if (account.role === 'admin' && accounts.filter((item) => item.role === 'admin').length <= 1)
-      return { ok: false, error: 'The last administrator account cannot be deleted.' };
-    saveAccounts(accounts.filter((item) => item.username !== username));
-    return { ok: true, message: `Staff account ${username} was deleted.` };
-  } catch {
-    return { ok: false, error: 'Unable to delete account. Check browser storage.' };
-  }
-}
-
-/** `isDefaultPrompt` = the forced "change your default password" flow (no current password asked). */
-export function changePassword({ current, next, confirmation, isDefaultPrompt }) {
-  if (!auth.session) return { ok: false, error: 'You are not signed in.' };
-  try {
-    const accounts = readAccounts();
-    const account = accounts.find((x) => x.username === auth.session.username);
-    if (!account) throw Error('Account unavailable');
-    if ((isDefaultPrompt && account.password !== DEFAULT_STAFF_PASSWORD) || (!isDefaultPrompt && account.password !== current))
-      return { ok: false, error: 'Current password is incorrect or has changed.' };
-    if (next.length < 8 || next === DEFAULT_STAFF_PASSWORD || next === account.password)
-      return { ok: false, error: 'Choose a different password of at least 8 characters.' };
-    if (next !== confirmation) return { ok: false, error: 'Passwords do not match.' };
-    account.password = next;
-    saveAccounts(accounts);
-    return { ok: true };
-  } catch {
-    return { ok: false, error: 'Unable to save password. Check browser storage.' };
-  }
-}
-
-// If another tab changes the accounts while signed in, sign out (same as the original).
-if (typeof window !== 'undefined') {
-  window.addEventListener('storage', (e) => {
-    if (e.key !== STAFF_KEY) return;
-    try { auth = { ...auth, accounts: readAccounts() }; } catch { /* ignore */ }
-    if (auth.session) logout('Staff accounts changed. Please sign in again.');
-    else emit();
+  if (auth.session?.username === username)
+    return Promise.resolve({ ok: false, error: 'You cannot deactivate the account you are currently signed in with.' });
+  return withLoading('Deactivating account...', async () => {
+    const result = await call(`/api/staff/accounts/${encodeURIComponent(username)}`, { method: 'DELETE' });
+    if (!result.ok) return fail(result);
+    await refreshAccounts();
+    return { ok: true, message: `Staff account ${username} was deactivated.` };
   });
 }

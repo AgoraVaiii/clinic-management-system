@@ -1,4 +1,6 @@
-import { useAuth, DEFAULT_STAFF_PASSWORD } from '../../../services/staffStore';
+import { useEffect, useState } from 'react';
+import { refreshAccounts, useAuth } from '../../../services/staffStore';
+import { withLoading } from '../../../services/loadingStore';
 import ClinicHeader from '../layout/ClinicHeader';
 import StaffCreateForm from './StaffCreateForm';
 import StaffTable from './StaffTable';
@@ -9,12 +11,19 @@ import StaffTable from './StaffTable';
  */
 export default function AdminDashboard({ onChangePassword, onLogout }) {
   const { accounts } = useAuth();
+  const [loadError, setLoadError] = useState('');
+
+  useEffect(() => {
+    void withLoading('Loading staff accounts...', refreshAccounts).then((result) => setLoadError(result.ok ? '' : result.error));
+  }, []);
+
+  const active = accounts.filter((a) => a.active);
   const stats = [
-    ['Total staff accounts', accounts.length],
-    ['Clinician accounts', accounts.filter((a) => a.role === 'clinician').length],
-    ['Doctor accounts', accounts.filter((a) => a.role === 'doctor').length],
-    ['Dentist accounts', accounts.filter((a) => a.role === 'dentist').length],
-    ['Using default password', accounts.filter((a) => a.password === DEFAULT_STAFF_PASSWORD).length],
+    ['Total staff accounts', active.length],
+    ['Clinician accounts', active.filter((a) => a.role === 'clinician').length],
+    ['Doctor accounts', active.filter((a) => a.role === 'doctor').length],
+    ['Dentist accounts', active.filter((a) => a.role === 'dentist').length],
+    ['Using temporary password', active.filter((a) => a.mustChangePassword).length],
   ];
 
   return (
@@ -26,6 +35,7 @@ export default function AdminDashboard({ onChangePassword, onLogout }) {
         onChangePassword={onChangePassword}
         onLogout={onLogout}
       />
+      {loadError && <p className="staff-msg error" role="alert">{loadError}</p>}
       <div className="admin-grid">
         {stats.map(([label, value]) => (
           <div className="admin-stat" key={label}><small>{label}</small><strong>{value}</strong></div>
@@ -35,10 +45,6 @@ export default function AdminDashboard({ onChangePassword, onLogout }) {
         <StaffCreateForm />
         <StaffTable />
       </div>
-      <p className="notice">
-        Demonstration only. Account data is stored in this browser. This is not secure authentication; do not use real
-        credentials or patient records.
-      </p>
     </main>
   );
 }

@@ -14,6 +14,7 @@
 import { useSyncExternalStore } from 'react';
 import { FDI_TO_LEGACY } from '../constants/dental';
 import { clone, normalizeCourse } from '../utils/format';
+import { apiRequest, errorMessage } from './apiClient';
 
 export const STORAGE_KEY = 'clinic_demo_v2';
 
@@ -190,21 +191,29 @@ export const getState = () => state;
 // Counts started refreshes so a slow, older response cannot overwrite newer data.
 let refreshSequence = 0;
 
-/** Replaces the in-memory UI model with a read model loaded from Spring Boot. */
+/**
+ * Replaces the in-memory UI model with a read model loaded from Spring Boot.
+ * Staff only: GET /api/demo/state needs a signed-in staff token. Patient pages must not call this.
+ */
 export async function refreshClinicState() {
-  const base = import.meta.env.VITE_API_BASE_URL || 'https://testing-production-0073eb82.up.railway.app';
   const sequence = ++refreshSequence;
   try {
-    const response = await fetch(`${base}/api/demo/state`);
-    const payload = await response.json().catch(() => ({}));
-    if (!response.ok) return { ok: false, error: payload.error || `Backend returned HTTP ${response.status}.` };
+    const result = await apiRequest('/api/demo/state');
+    if (!result.ok) return { ok: false, error: errorMessage(result) };
     if (sequence !== refreshSequence) return { ok: true };
-    state = prepare({ ...freshState(), ...payload });
+    state = prepare({ ...freshState(), ...result.payload });
     emit();
     return { ok: true };
   } catch {
     return { ok: false, error: 'Could not reach the clinic API. The local screen data was not refreshed.' };
   }
+}
+
+/** Drops clinic data from memory, e.g. when staff sign out. */
+export function resetClinicState() {
+  refreshSequence += 1;
+  state = prepare(freshState());
+  emit();
 }
 
 export function subscribe(listener) {
