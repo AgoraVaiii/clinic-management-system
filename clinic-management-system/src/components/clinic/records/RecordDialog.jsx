@@ -49,6 +49,11 @@ function RecordForm({ mode, record, appointment, prefill, providerName, onClose,
   );
   const lockIdentity = mode === 'complete' || mode === 'doctor';
   const lockIntake = mode === 'doctor';
+  // Program and year level apply only to students. Faculty and guests show their own details instead.
+  const patient = appointment || record || {};
+  const visitorType = String(patient.visitorType || '').trim();
+  const showProgram = mode === 'create'
+    || (visitorType ? visitorType.toLowerCase() === 'student' : Boolean(String(values.course || '').trim()));
   const set = (name) => (e) => setValues((v) => ({ ...v, [name]: e.target.value }));
   const setDigits = (name) => (e) => {
     const value = e.target.value;
@@ -70,10 +75,11 @@ function RecordForm({ mode, record, appointment, prefill, providerName, onClose,
         ? { time: currentTime() }
         : mode === 'doctor' ? { time: values.time || currentTime() } : {}),
     };
+    const options = { requireProgram: showProgram };
     const result =
-      mode === 'complete' ? await completeConsultation(appointment.id, trimmed)
-        : mode === 'doctor' ? await completeProviderConsultation(appointment.id, trimmed, providerName)
-        : await saveMedicalRecord(mode === 'edit' ? record.id : null, trimmed);
+      mode === 'complete' ? await completeConsultation(appointment.id, trimmed, options)
+        : mode === 'doctor' ? await completeProviderConsultation(appointment.id, trimmed, providerName, options)
+        : await saveMedicalRecord(mode === 'edit' ? record.id : null, trimmed, options);
     if (!result.ok) {
       setError(result.error);
       return;
@@ -96,14 +102,27 @@ function RecordForm({ mode, record, appointment, prefill, providerName, onClose,
       <div className="record-form-grid">
         <label>Patient ID <input value={values.studentId} onChange={set('studentId')} required maxLength={12} pattern="\d{2}-\d{4}-\d{3}" placeholder="e.g. 22-1312-451" disabled={lockIdentity} /></label>
         <label>Patient Name <input value={values.name} onChange={set('name')} required maxLength={120} disabled={lockIdentity} /></label>
-        <label>Program <input value={values.course} onChange={set('course')} required maxLength={100} list="coursesList" disabled={lockIdentity} /></label>
-        <label>
-          Year Level
-          <select value={values.year} onChange={set('year')} required disabled={lockIdentity}>
-            <option value="">Select year</option>
-            {YEAR_LEVELS.map((y) => <option key={y}>{y}</option>)}
-          </select>
-        </label>
+        {showProgram ? (
+          <>
+            <label>Program <input value={values.course} onChange={set('course')} required maxLength={100} list="coursesList" disabled={lockIdentity} /></label>
+            <label>
+              Year Level
+              <select value={values.year} onChange={set('year')} required disabled={lockIdentity}>
+                <option value="">Select year</option>
+                {YEAR_LEVELS.map((y) => <option key={y}>{y}</option>)}
+              </select>
+            </label>
+          </>
+        ) : (
+          <>
+            <label>Patient Type <input value={visitorType || 'Non-student'} disabled /></label>
+            {visitorType.toLowerCase() === 'guest' ? (
+              <label>Relationship to School <input value={patient.guestRelation || 'Not provided'} disabled /></label>
+            ) : (
+              <label>Department / Office <input value={patient.department || 'Not provided'} disabled /></label>
+            )}
+          </>
+        )}
         <label>Date of Consultation <input type="date" value={values.date} onChange={set('date')} required disabled={lockIdentity} /></label>
         <label>Time of Consultation <input type="time" value={values.time} onChange={set('time')} readOnly={lockIdentity} /></label>
         <label>Systolic BP (mmHg) <input type="text" inputMode="numeric" pattern="[0-9]*" value={values.bpSystolic} onChange={setDigits('bpSystolic')} maxLength={3} placeholder="120" disabled={lockIntake} /></label>

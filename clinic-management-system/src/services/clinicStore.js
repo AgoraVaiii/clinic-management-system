@@ -187,13 +187,18 @@ const emit = () => listeners.forEach((fn) => fn());
 
 export const getState = () => state;
 
+// Counts started refreshes so a slow, older response cannot overwrite newer data.
+let refreshSequence = 0;
+
 /** Replaces the in-memory UI model with a read model loaded from Spring Boot. */
 export async function refreshClinicState() {
   const base = import.meta.env.VITE_API_BASE_URL || 'https://testing-production-0073eb82.up.railway.app';
+  const sequence = ++refreshSequence;
   try {
     const response = await fetch(`${base}/api/demo/state`);
     const payload = await response.json().catch(() => ({}));
     if (!response.ok) return { ok: false, error: payload.error || `Backend returned HTTP ${response.status}.` };
+    if (sequence !== refreshSequence) return { ok: true };
     state = prepare({ ...freshState(), ...payload });
     emit();
     return { ok: true };

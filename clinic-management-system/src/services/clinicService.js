@@ -7,12 +7,17 @@
 import { commitChange, getState, addAudit, rebuildStudentDirectory, refreshClinicState } from './clinicStore';
 import { normalizeCourse, todayIso } from '../utils/format';
 import { formatRecordVitals, validateRecordInput } from '../utils/validation';
+import { withLoading } from './loadingStore';
 
 const fail = (error) => ({ ok: false, error });
 const isDatabaseId = (id) => typeof id === 'string' && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(id);
 const apiBase = () => import.meta.env.VITE_API_BASE_URL || 'https://testing-production-0073eb82.up.railway.app';
 
-async function postDatabaseAction(path, body = {}) {
+function postDatabaseAction(path, body = {}, message = 'Saving changes...') {
+  return withLoading(message, () => sendDatabaseAction(path, body));
+}
+
+async function sendDatabaseAction(path, body) {
   try {
     const response = await fetch(`${apiBase()}${path}`, {
       method: 'POST',
@@ -46,7 +51,7 @@ export function findDashboardItem(state, selection) {
 // ---------------------------------------------------------------- requests & queue
 
 export async function confirmRequest(id, { remarks = '' } = {}) {
-  if (isDatabaseId(id)) return postDatabaseAction(`/api/demo/clinic-requests/${id}/accept`, { remarks });
+  if (isDatabaseId(id)) return postDatabaseAction(`/api/demo/clinic-requests/${id}/accept`, { remarks }, 'Accepting request...');
   return commitChange((data) => {
     const i = data.requests.findIndex((s) => s.id === id);
     if (i < 0) throw Error('Request not found.');
@@ -61,7 +66,7 @@ export async function confirmRequest(id, { remarks = '' } = {}) {
 
 export async function declineRequest(id, reason) {
   if (!String(reason || '').trim()) return fail('A decline reason is required.');
-  if (isDatabaseId(id)) return postDatabaseAction(`/api/demo/clinic-requests/${id}/decline`, { reason: reason.trim() });
+  if (isDatabaseId(id)) return postDatabaseAction(`/api/demo/clinic-requests/${id}/decline`, { reason: reason.trim() }, 'Declining request...');
   return commitChange((data) => {
     const i = data.requests.findIndex((s) => s.id === id);
     if (i < 0) throw Error('Request not found.');
@@ -73,7 +78,7 @@ export async function declineRequest(id, reason) {
 
 export async function cancelAppointment(id, reason) {
   if (!String(reason || '').trim()) return fail('A cancellation reason is required.');
-  if (isDatabaseId(id)) return postDatabaseAction(`/api/demo/clinic-requests/${id}/cancel`, { reason: reason.trim() });
+  if (isDatabaseId(id)) return postDatabaseAction(`/api/demo/clinic-requests/${id}/cancel`, { reason: reason.trim() }, 'Removing from accepted requests...');
   return commitChange((data) => {
     const i = data.queue.findIndex((x) => x.id === id);
     if (i < 0) throw Error('Appointment no longer exists.');
@@ -84,10 +89,10 @@ export async function cancelAppointment(id, reason) {
 }
 
 /** Saves the clinician's intake and routes an accepted request to its provider. */
-export async function completeConsultation(queueId, record) {
-  const error = validateRecordInput(record, { requireVitals: true });
+export async function completeConsultation(queueId, record, { requireProgram = true } = {}) {
+  const error = validateRecordInput(record, { requireVitals: true, requireProgram });
   if (error) return fail(error);
-  if (isDatabaseId(queueId)) return postDatabaseAction(`/api/demo/clinic-requests/${queueId}/complete-intake`, record);
+  if (isDatabaseId(queueId)) return postDatabaseAction(`/api/demo/clinic-requests/${queueId}/complete-intake`, record, 'Sending to specialist...');
   return commitChange((data) => {
     const i = data.queue.findIndex((s) => s.id === queueId);
     if (i < 0) throw Error('Consultation is no longer in the confirmed queue.');
@@ -123,12 +128,12 @@ export async function completeConsultation(queueId, record) {
 }
 
 /** Saves a doctor's clinical note and closes its assigned consultation. */
-export async function completeProviderConsultation(consultationId, record, providerName) {
-  const error = validateRecordInput(record, { requireVitals: true });
+export async function completeProviderConsultation(consultationId, record, providerName, { requireProgram = true } = {}) {
+  const error = validateRecordInput(record, { requireVitals: true, requireProgram });
   if (error) return fail(error);
   if (!String(providerName || '').trim()) return fail('The doctor account must have a display name.');
   if (isDatabaseId(consultationId))
-    return postDatabaseAction(`/api/demo/clinic-requests/specialist-queue/${consultationId}/complete-doctor`, record);
+    return postDatabaseAction(`/api/demo/clinic-requests/specialist-queue/${consultationId}/complete-doctor`, record, 'Saving consultation...');
   return commitChange((data) => {
     const consultation = data.consultations.find((item) => item.id === consultationId);
     if (!consultation || consultation.status !== 'Awaiting doctor')
@@ -152,8 +157,8 @@ export async function completeProviderConsultation(consultationId, record, provi
 // ---------------------------------------------------------------- medical records & students
 
 /** Creates (recordId = null) or updates a medical record. */
-export async function saveMedicalRecord(recordId, record) {
-  const error = validateRecordInput(record);
+export async function saveMedicalRecord(recordId, record, { requireProgram = true } = {}) {
+  const error = validateRecordInput(record, { requireProgram });
   if (error) return fail(error);
   return commitChange((data) => {
     const value = formatRecordVitals(record);
@@ -237,7 +242,7 @@ export async function saveDentalRecord(studentId, teeth, remarks = '', consultat
   if (!studentId) return fail('Select a student first.');
   if (!Array.isArray(teeth) || !teeth.length) return fail('Mark at least one tooth before adding the dental record.');
   if (isDatabaseId(consultationId))
-    return postDatabaseAction(`/api/demo/clinic-requests/specialist-queue/${consultationId}/complete-dentist`, { teeth, remarks });
+    return postDatabaseAction(`/api/demo/clinic-requests/specialist-queue/${consultationId}/complete-dentist`, { teeth, remarks }, 'Saving dental examination...');
   return commitChange((data) => {
     const student = data.students.find((s) => s.studentId === studentId);
     if (!student) throw Error('Patient not found.');
@@ -345,6 +350,10 @@ export async function submitBooking(form) {
     emergencyMobile: text(form.emergencyMobile), serviceType: text(form.serviceType),
     concern: text(form.concern), details: text(form.details),
   };
+  return withLoading('Submitting your booking...', () => sendBooking(payload));
+}
+
+async function sendBooking(payload) {
   try {
     const response = await fetch(`${apiBase()}/api/demo/requests`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),

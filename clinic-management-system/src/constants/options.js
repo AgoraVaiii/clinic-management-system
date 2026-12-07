@@ -3,6 +3,8 @@
 export const YEAR_LEVELS = ['1st Year', '2nd Year', '3rd Year', '4th Year', '5th Year'];
 export const COURSE_OPTIONS = ['BSIT', 'BSBA', 'BSHM', 'BSED', 'BSCRIM', 'BS Nursing', 'BS Psychology'];
 export const COURSE_FILTERS = ['BSIT', 'BSBA', 'BSHM', 'BSED', 'BSCRIM'];
+export const CIVIL_STATUS_OPTIONS = ['Single', 'Married', 'Separated', 'Divorced', 'Widowed', 'Prefer not to say'];
+export const SEX_OPTIONS = ['Male', 'Female', 'Prefer not to say'];
 
 /** Clinician views in tab order. `tag` is shown in the header. */
 export const CLINIC_VIEWS = [

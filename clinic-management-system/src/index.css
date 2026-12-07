@@ -31,3 +31,45 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Loading overlay shown while waiting on the clinic API (components/common/LoadingOverlay.jsx). */
+.loading-overlay {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  width: 100vw;
+  height: 100vh;
+  max-width: none;
+  max-height: none;
+  background: transparent;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  outline: none;
+}
+.loading-overlay[open] { display: flex; }
+/* Fade in after 250 ms, so fast responses never flash the overlay. */
+.loading-overlay::backdrop { background: rgba(15, 23, 42, 0.35); animation: loading-appear 0.15s ease 250ms both; }
+.loading-overlay .loading-card { animation: loading-appear 0.15s ease 250ms both; }
+@keyframes loading-appear { from { opacity: 0; } to { opacity: 1; } }
+.loading-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 22px;
+  border-radius: 10px;
+  background: #fff;
+  color: #1f2a37;
+  font: 600 14px/1.4 Arial, sans-serif;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.2);
+}
+.loading-spinner {
+  width: 22px;
+  height: 22px;
+  border: 3px solid #d6dde6;
+  border-top-color: #21864a;
+  border-radius: 50%;
+  animation: loading-spin 0.8s linear infinite;
+}
+@keyframes loading-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .loading-spinner { animation-duration: 2s; } }

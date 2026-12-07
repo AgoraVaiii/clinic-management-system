@@ -42,11 +42,16 @@ export function formatRecordVitals(record) {
 }
 
 const VITAL_KEYS = ['bp', 'temperature', 'height', 'weight'];
-const REQUIRED_KEYS = ['studentId', 'name', 'course', 'year', 'date', 'purpose'];
+const REQUIRED_KEYS = ['studentId', 'name', 'date', 'purpose'];
+const PROGRAM_KEYS = ['course', 'year'];
 
-/** Validates the medical record form. `requireVitals` is true when completing a consultation. */
-export function validateRecordInput(record, { requireVitals = false } = {}) {
-  if (REQUIRED_KEYS.some((k) => !String(record[k] || '').trim())) return 'Complete all required fields.';
+/**
+ * Validates the medical record form. `requireVitals` is true when completing a consultation.
+ * `requireProgram` is false for faculty and guest patients, who have no program or year level.
+ */
+export function validateRecordInput(record, { requireVitals = false, requireProgram = true } = {}) {
+  const required = requireProgram ? [...REQUIRED_KEYS, ...PROGRAM_KEYS] : REQUIRED_KEYS;
+  if (required.some((k) => !String(record[k] || '').trim())) return 'Complete all required fields.';
   if (!validDateTime(record.date, '12:00')) return 'Enter a valid consultation date.';
   if (requireVitals || VITAL_KEYS.some((k) => String(record[k] || '').trim())) {
     if (VITAL_KEYS.some((k) => !String(record[k] || '').trim()))
