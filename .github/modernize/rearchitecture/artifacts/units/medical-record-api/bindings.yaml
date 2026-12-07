@@ -1,0 +1,9 @@
+unit: medical-record-api
+bindings:
+  - type: route-declaration
+    name: "@GetMapping /api/demo/medical-records"
+    source_loc: "backend/src/main/java/com/clinic/api/MedicalRecordController.java:14"
+    target: "MedicalRecordController"
+    must_appear_in_target: true
+    notes: "Protected medical records endpoint."
+runtime_config: []

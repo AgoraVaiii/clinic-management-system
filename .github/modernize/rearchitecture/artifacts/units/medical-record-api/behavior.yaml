@@ -1,0 +1,11 @@
+unit: medical-record-api
+side_effects: []
+branches: []
+error_paths: []
+concurrency:
+  model: sync
+  tx_boundary:
+    source_loc: "backend/src/main/java/com/clinic/api/MedicalRecordController.java:25"
+    scope: "Read-only query limited to 2000 rows."
+    isolation: "database default"
+    must_preserve: true

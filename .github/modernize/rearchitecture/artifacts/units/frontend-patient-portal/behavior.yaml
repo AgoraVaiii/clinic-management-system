@@ -1,0 +1,18 @@
+unit: frontend-patient-portal
+side_effects:
+  - source_loc: "clinic-management-system/src/services/clinicService.js:349"
+    effect: "Submits a patient booking and refreshes clinic state."
+    must_preserve: true
+branches:
+  - source_loc: "clinic-management-system/src/services/clinicService.js:300"
+    condition: "Required booking or first-visit fields are missing."
+    behavior: "Return a user-visible validation error."
+    must_preserve: true
+error_paths:
+  - source_loc: "clinic-management-system/src/services/clinicService.js:349"
+    trigger: "API unavailable or rejects booking."
+    outcome: "Show the returned error or reachability message."
+    contract: "{ok:false,error}"
+    must_preserve: true
+concurrency:
+  model: sync

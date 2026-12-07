@@ -1,0 +1,9 @@
+unit: patient-request-api
+bindings:
+  - type: route-declaration
+    name: "@PostMapping / @GetMapping"
+    source_loc: "backend/src/main/java/com/clinic/api/BookingController.java:27"
+    target: "BookingController"
+    must_appear_in_target: true
+    notes: "Public booking and tracking routes."
+runtime_config: []

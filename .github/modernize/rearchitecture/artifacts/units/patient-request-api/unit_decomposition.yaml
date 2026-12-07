@@ -1,0 +1,7 @@
+unit: patient-request-api
+commit: false
+candidate_splits:
+  - id: "backend/src/main/java/com/clinic/api/BookingController.java:47"
+    drivers: [concern_split]
+    rationale: "Separate patient identity and booking persistence from HTTP validation and response mapping."
+    source_slice: {file: backend/src/main/java/com/clinic/api/BookingController.java, lines: [47, 150]}

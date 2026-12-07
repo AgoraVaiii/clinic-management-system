@@ -1,0 +1,18 @@
+unit: frontend-clinic-portal
+side_effects:
+  - source_loc: "clinic-management-system/src/services/staffStore.js:54"
+    effect: "Authenticates the staff session and refreshes account or clinic state."
+    must_preserve: true
+branches:
+  - source_loc: "clinic-management-system/src/pages/ClinicPortal.jsx:12"
+    condition: "Staff role is admin, doctor, dentist, or clinician."
+    behavior: "Render the role-specific workspace."
+    must_preserve: true
+error_paths:
+  - source_loc: "clinic-management-system/src/services/staffStore.js:54"
+    trigger: "Invalid credentials or API unavailable."
+    outcome: "Show authentication error."
+    contract: "{ok:false,error}"
+    must_preserve: true
+concurrency:
+  model: sync

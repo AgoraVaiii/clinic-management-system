@@ -1,4 +1,4 @@
-import { useAuth, DEFAULT_STAFF_PASSWORD } from '../../../services/staffStore';
+import { useAuth } from '../../../services/staffStore';
 import ClinicHeader from '../layout/ClinicHeader';
 import StaffCreateForm from './StaffCreateForm';
 import StaffTable from './StaffTable';
@@ -14,7 +14,7 @@ export default function AdminDashboard({ onChangePassword, onLogout }) {
     ['Clinician accounts', accounts.filter((a) => a.role === 'clinician').length],
     ['Doctor accounts', accounts.filter((a) => a.role === 'doctor').length],
     ['Dentist accounts', accounts.filter((a) => a.role === 'dentist').length],
-    ['Using default password', accounts.filter((a) => a.password === DEFAULT_STAFF_PASSWORD).length],
+    ['Using default password', accounts.filter((a) => a.mustChangePassword === true).length],
   ];
 
   return (
@@ -35,10 +35,6 @@ export default function AdminDashboard({ onChangePassword, onLogout }) {
         <StaffCreateForm />
         <StaffTable />
       </div>
-      <p className="notice">
-        Demonstration only. Account data is stored in this browser. This is not secure authentication; do not use real
-        credentials or patient records.
-      </p>
     </main>
   );
 }

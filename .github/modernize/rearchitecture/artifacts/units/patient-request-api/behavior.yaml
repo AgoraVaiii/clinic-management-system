@@ -1,0 +1,23 @@
+unit: patient-request-api
+side_effects:
+  - source_loc: "backend/src/main/java/com/clinic/api/BookingController.java:47"
+    effect: "Creates or reuses a patient, creates consultation request and health answers, and writes an audit log."
+    must_preserve: true
+branches:
+  - source_loc: "backend/src/main/java/com/clinic/api/BookingController.java:74"
+    condition: "Returning patient does not exist or first-time patient already exists."
+    behavior: "Reject booking with a user-visible validation error."
+    must_preserve: true
+error_paths:
+  - source_loc: "backend/src/main/java/com/clinic/api/BookingController.java:47"
+    trigger: "Validation failure"
+    outcome: "HTTP 400 with {error}"
+    contract: "400 application/json"
+    must_preserve: true
+concurrency:
+  model: sync
+  tx_boundary:
+    source_loc: "backend/src/main/java/com/clinic/api/BookingController.java:39"
+    scope: "Patient, request, health answers, and audit log save atomically."
+    isolation: "database default"
+    must_preserve: true

@@ -1,4 +1,4 @@
-package com.clinic.api;
+package com.clinic.api.controller;
 
 import java.sql.Timestamp;
 import java.time.LocalDateTime;

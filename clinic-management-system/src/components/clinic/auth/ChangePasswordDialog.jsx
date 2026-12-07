@@ -8,9 +8,9 @@ function PasswordForm({ isDefaultPrompt, onClose, onChanged }) {
   const [confirmation, setConfirmation] = useState('');
   const [error, setError] = useState('');
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
-    const result = changePassword({ current, next, confirmation, isDefaultPrompt });
+    const result = await changePassword({ current, next, confirmation, isDefaultPrompt });
     if (!result.ok) return setError(result.error);
     onClose();
     onChanged?.();

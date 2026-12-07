@@ -1,0 +1,9 @@
+unit: clinic-state-readmodel
+bindings:
+  - type: route-declaration
+    name: "@GetMapping /api/demo/state"
+    source_loc: "backend/src/main/java/com/clinic/api/ClinicStateController.java:19"
+    target: "ClinicStateController"
+    must_appear_in_target: true
+    notes: "Staff read-model snapshot."
+runtime_config: []

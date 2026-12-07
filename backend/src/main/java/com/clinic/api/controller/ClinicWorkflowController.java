@@ -1,4 +1,6 @@
-package com.clinic.api;
+package com.clinic.api.controller;
+
+import com.clinic.api.dto.ClinicRequestView;
 
 import java.math.BigDecimal;
 import java.sql.Timestamp;

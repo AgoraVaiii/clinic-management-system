@@ -1,0 +1,7 @@
+unit: staff-auth-api
+commit: false
+candidate_splits:
+  - id: "backend/src/main/java/com/clinic/api/StaffAuthController.java:24"
+    drivers: [concern_split]
+    rationale: "Separate login/session operations from administrator account-management operations."
+    source_slice: {file: backend/src/main/java/com/clinic/api/StaffAuthController.java, lines: [24, 118]}

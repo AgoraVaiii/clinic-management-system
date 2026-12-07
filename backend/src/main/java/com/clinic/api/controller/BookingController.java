@@ -1,4 +1,8 @@
-package com.clinic.api;
+package com.clinic.api.controller;
+
+import com.clinic.api.dto.BookingResult;
+import com.clinic.api.dto.BookingSubmission;
+import com.clinic.api.dto.ReferralStatusView;
 
 import java.security.SecureRandom;
 import java.sql.Timestamp;

@@ -1,0 +1,99 @@
+units:
+  - name: patient-request-api
+    trigger: api
+    trigger_detail: "POST /api/demo/requests; GET /api/demo/requests/{code}"
+    source_anchors:
+      - path: backend/src/main/java/com/clinic/api/BookingController.java
+        line: 27
+    exported_signature:
+      - method: "ResponseEntity<?> BookingController.submit(BookingSubmission)"
+        source_loc: "backend/src/main/java/com/clinic/api/BookingController.java:47"
+        stability: frozen
+    dynamic_entrypoints: []
+    depends_on: []
+    shared_refs:
+      - module: clinic-database
+        used_fields: [jdbc, transaction]
+  - name: clinic-workflow-api
+    trigger: api
+    trigger_detail: "GET/POST /api/demo/clinic-requests/**"
+    source_anchors:
+      - path: backend/src/main/java/com/clinic/api/ClinicWorkflowController.java
+        line: 28
+    exported_signature: []
+    dynamic_entrypoints: []
+    depends_on:
+      - unit: staff-auth-api
+        via: "Spring Security Basic authentication"
+    shared_refs:
+      - module: clinic-database
+        used_fields: [jdbc, transaction]
+  - name: clinic-state-readmodel
+    trigger: api
+    trigger_detail: "GET /api/demo/state"
+    source_anchors:
+      - path: backend/src/main/java/com/clinic/api/ClinicStateController.java
+        line: 19
+    exported_signature: []
+    dynamic_entrypoints: []
+    depends_on: []
+    shared_refs:
+      - module: clinic-database
+        used_fields: [jdbc]
+  - name: medical-record-api
+    trigger: api
+    trigger_detail: "GET /api/demo/medical-records"
+    source_anchors:
+      - path: backend/src/main/java/com/clinic/api/MedicalRecordController.java
+        line: 14
+    exported_signature: []
+    dynamic_entrypoints: []
+    depends_on: []
+    shared_refs:
+      - module: clinic-database
+        used_fields: [jdbc]
+  - name: staff-auth-api
+    trigger: api
+    trigger_detail: "POST /api/demo/auth/login; /api/demo/auth/**"
+    source_anchors:
+      - path: backend/src/main/java/com/clinic/api/StaffAuthController.java
+        line: 24
+    exported_signature: []
+    dynamic_entrypoints:
+      - target: com.clinic.api.StaffUserDetailsService
+        mechanism: di
+        source_loc: "backend/src/main/java/com/clinic/api/StaffUserDetailsService.java:13"
+    depends_on: []
+    shared_refs:
+      - module: clinic-database
+        used_fields: [jdbc]
+  - name: frontend-patient-portal
+    trigger: page
+    trigger_detail: "/patient"
+    source_anchors:
+      - path: clinic-management-system/src/pages/PatientPortal.jsx
+        line: 1
+    exported_signature: []
+    dynamic_entrypoints: []
+    depends_on:
+      - unit: patient-request-api
+        via: "POST /api/demo/requests"
+    shared_refs:
+      - module: clinic-state-store
+        used_fields: [useClinicState, refreshClinicState]
+  - name: frontend-clinic-portal
+    trigger: page
+    trigger_detail: "/clinic"
+    source_anchors:
+      - path: clinic-management-system/src/pages/ClinicPortal.jsx
+        line: 1
+    exported_signature: []
+    dynamic_entrypoints: []
+    depends_on:
+      - unit: staff-auth-api
+        via: "staff login and authorization header"
+      - unit: clinic-workflow-api
+        via: "clinicService database actions"
+    shared_refs:
+      - module: clinic-state-store
+        used_fields: [useClinicState, refreshClinicState]

@@ -1,0 +1,7 @@
+unit: frontend-clinic-portal
+commit: false
+candidate_splits:
+  - id: "clinic-management-system/src/pages/ClinicPortal.jsx:12"
+    drivers: [concern_split]
+    rationale: "Separate authentication shell from clinician, specialist, and administrator workspace routing."
+    source_slice: {file: clinic-management-system/src/pages/ClinicPortal.jsx, lines: [12, 40]}

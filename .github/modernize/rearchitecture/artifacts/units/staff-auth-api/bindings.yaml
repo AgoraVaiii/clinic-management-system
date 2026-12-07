@@ -1,0 +1,15 @@
+unit: staff-auth-api
+bindings:
+  - type: route-declaration
+    name: "@RequestMapping /api/demo/auth"
+    source_loc: "backend/src/main/java/com/clinic/api/StaffAuthController.java:24"
+    target: "StaffAuthController"
+    must_appear_in_target: true
+    notes: "Login, password, and administrator account routes."
+  - type: di-registration
+    name: "StaffUserDetailsService"
+    source_loc: "backend/src/main/java/com/clinic/api/StaffUserDetailsService.java:13"
+    target: "StaffUserDetailsService"
+    must_appear_in_target: true
+    notes: "Loads staff records for HTTP Basic authentication."
+runtime_config: []

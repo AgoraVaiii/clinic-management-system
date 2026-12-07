@@ -14,6 +14,7 @@
 import { useSyncExternalStore } from 'react';
 import { FDI_TO_LEGACY } from '../constants/dental';
 import { clone, normalizeCourse } from '../utils/format';
+import { getStaffAuthorization } from './staffStore';
 
 export const STORAGE_KEY = 'clinic_demo_v2';
 
@@ -191,7 +192,9 @@ export const getState = () => state;
 export async function refreshClinicState() {
   const base = import.meta.env.VITE_API_BASE_URL || (import.meta.env.DEV ? 'http://localhost:8080' : '');
   try {
-    const response = await fetch(`${base}/api/demo/state`);
+    const response = await fetch(`${base}/api/demo/state`, {
+      headers: getStaffAuthorization() ? { Authorization: getStaffAuthorization() } : {},
+    });
     const payload = await response.json().catch(() => ({}));
     if (!response.ok) return { ok: false, error: payload.error || `Backend returned HTTP ${response.status}.` };
     state = prepare({ ...freshState(), ...payload });

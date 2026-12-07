@@ -1,0 +1,23 @@
+unit: clinic-workflow-api
+side_effects:
+  - source_loc: "backend/src/main/java/com/clinic/api/ClinicWorkflowController.java:64"
+    effect: "Accept, decline, cancel, route, or complete requests and writes audit entries."
+    must_preserve: true
+branches:
+  - source_loc: "backend/src/main/java/com/clinic/api/ClinicWorkflowController.java:104"
+    condition: "Intake service is dental consultation."
+    behavior: "Route visit to DENTIST and awaiting-dentist status; otherwise route to DOCTOR."
+    must_preserve: true
+error_paths:
+  - source_loc: "backend/src/main/java/com/clinic/api/ClinicWorkflowController.java:64"
+    trigger: "Request or appointment is no longer in the expected state."
+    outcome: "HTTP 400 with {error}"
+    contract: "400 application/json"
+    must_preserve: true
+concurrency:
+  model: sync
+  tx_boundary:
+    source_loc: "backend/src/main/java/com/clinic/api/ClinicWorkflowController.java:104"
+    scope: "State transition, visit creation, appointment update, and audit log."
+    isolation: "database default"
+    must_preserve: true

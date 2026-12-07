@@ -1,0 +1,49 @@
+contracts:
+  - name: Submit clinic booking
+    unit: patient-request-api
+    type: rest
+    stability: frozen
+    source_loc: "backend/src/main/java/com/clinic/api/BookingController.java:47"
+    contract:
+      method: POST
+      path: /api/demo/requests
+      request: "BookingSubmission"
+      response: "BookingResult"
+      error: "400 {error}; 500 {error}"
+      auth: "public"
+    target_contract:
+      method: "POST /api/demo/requests"
+      notes: "Preserve payload field names, referral code, status, and error shape."
+    semantic_divergence: []
+  - name: Clinic workflow actions
+    unit: clinic-workflow-api
+    type: rest
+    stability: frozen
+    source_loc: "backend/src/main/java/com/clinic/api/ClinicWorkflowController.java:64"
+    contract:
+      method: "GET/POST"
+      path: /api/demo/clinic-requests/**
+      request: "action-specific JSON"
+      response: "action-specific JSON"
+      error: "400 {error}"
+      auth: "Basic; role constrained"
+    target_contract:
+      method: "GET/POST /api/demo/clinic-requests/**"
+      notes: "Preserve route paths and existing response fields."
+    semantic_divergence: []
+  - name: Staff authentication
+    unit: staff-auth-api
+    type: rest
+    stability: frozen
+    source_loc: "backend/src/main/java/com/clinic/api/StaffAuthController.java:30"
+    contract:
+      method: POST
+      path: /api/demo/auth/login
+      request: "{username,password}"
+      response: "StaffAccountView"
+      error: "400 or 401 {error}"
+      auth: "public login; Basic for other staff endpoints"
+    target_contract:
+      method: "POST /api/demo/auth/login"
+      notes: "Preserve staff session fields username, role, name, and mustChangePassword."
+    semantic_divergence: []

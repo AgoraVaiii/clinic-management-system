@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useAuth, logout } from '../services/staffStore';
+import { refreshClinicState } from '../services/clinicStore';
 import { ClinicScope } from '../components/common/Scopes';
 import LoginScreen from '../components/clinic/auth/LoginScreen';
 import ChangePasswordDialog from '../components/clinic/auth/ChangePasswordDialog';
@@ -11,6 +12,10 @@ import ProfessionalWorkspace from '../components/clinic/ProfessionalWorkspace';
 export default function ClinicPortal() {
   const { session } = useAuth();
   const [passwordDialog, setPasswordDialog] = useState({ open: false, isDefaultPrompt: false });
+
+  useEffect(() => {
+    if (session) void refreshClinicState();
+  }, [session]);
 
   const openPassword = (isDefaultPrompt = false) => setPasswordDialog({ open: true, isDefaultPrompt });
   const closePassword = () => setPasswordDialog((d) => ({ ...d, open: false }));

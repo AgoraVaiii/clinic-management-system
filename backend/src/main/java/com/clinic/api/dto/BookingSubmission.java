@@ -1,4 +1,4 @@
-package com.clinic.api;
+package com.clinic.api.dto;
 
 import java.util.Map;
 

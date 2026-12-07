@@ -8,16 +8,16 @@ export default function StaffTable() {
   const { accounts, session } = useAuth();
   const [message, setMessage] = useState({ text: '', error: false });
 
-  function handleReset(username) {
+  async function handleReset(username) {
     if (!confirm(`Reset ${username} password to ${DEFAULT_STAFF_PASSWORD}?`)) return;
-    const result = resetPassword(username);
+    const result = await resetPassword(username);
     if (!result.ok) return setMessage({ text: result.error, error: true });
     if (!result.loggedOut) setMessage({ text: result.message, error: false });
   }
 
-  function handleDelete(account) {
+  async function handleDelete(account) {
     if (!confirm(`Delete ${account.name} (${account.username})? This will permanently remove the staff account.`)) return;
-    const result = deleteStaffAccount(account.username);
+    const result = await deleteStaffAccount(account.username);
     setMessage({ text: result.ok ? result.message : result.error, error: !result.ok });
   }
 
@@ -32,7 +32,7 @@ export default function StaffTable() {
           </thead>
           <tbody>
             {accounts.map((a) => {
-              const isDefault = a.password === DEFAULT_STAFF_PASSWORD;
+              const isDefault = a.mustChangePassword === true;
               return (
                 <tr key={a.username}>
                   <td>

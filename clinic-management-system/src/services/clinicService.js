@@ -7,6 +7,7 @@
 import { commitChange, getState, addAudit, rebuildStudentDirectory, refreshClinicState } from './clinicStore';
 import { normalizeCourse, todayIso } from '../utils/format';
 import { formatRecordVitals, validateRecordInput } from '../utils/validation';
+import { getStaffAuthorization } from './staffStore';
 
 const fail = (error) => ({ ok: false, error });
 const isDatabaseId = (id) => typeof id === 'string' && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(id);
@@ -16,7 +17,10 @@ async function postDatabaseAction(path, body = {}) {
   try {
     const response = await fetch(`${apiBase()}${path}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...(getStaffAuthorization() ? { Authorization: getStaffAuthorization() } : {}),
+      },
       body: JSON.stringify(body),
     });
     const payload = await response.json().catch(() => ({}));

@@ -1,4 +1,6 @@
-package com.clinic.api;
+package com.clinic.api.controller;
+
+import com.clinic.api.dto.MedicalRecordView;
 
 import java.time.LocalDate;
 import java.time.LocalTime;

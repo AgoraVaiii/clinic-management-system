@@ -1,0 +1,7 @@
+unit: medical-record-api
+commit: false
+candidate_splits:
+  - id: "backend/src/main/java/com/clinic/api/MedicalRecordController.java:25"
+    drivers: [concern_split]
+    rationale: "Separate reporting SQL and DTO mapping to support module-specific reporting queries."
+    source_slice: {file: backend/src/main/java/com/clinic/api/MedicalRecordController.java, lines: [25, 66]}

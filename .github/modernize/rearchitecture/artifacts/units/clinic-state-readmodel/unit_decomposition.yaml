@@ -1,0 +1,7 @@
+unit: clinic-state-readmodel
+commit: false
+candidate_splits:
+  - id: "backend/src/main/java/com/clinic/api/ClinicStateController.java:28"
+    drivers: [concern_split]
+    rationale: "Separate request, patient, visit, dental, audit, and reporting projections."
+    source_slice: {file: backend/src/main/java/com/clinic/api/ClinicStateController.java, lines: [28, 150]}

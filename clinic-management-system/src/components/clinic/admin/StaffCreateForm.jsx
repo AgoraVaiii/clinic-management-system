@@ -10,9 +10,9 @@ export default function StaffCreateForm() {
   const [role, setRole] = useState('clinician');
   const [message, setMessage] = useState({ text: '', error: false });
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
-    const result = createStaffAccount(name, username, role);
+    const result = await createStaffAccount(name, username, role);
     if (!result.ok) return setMessage({ text: result.error, error: true });
     setName('');
     setUsername('');

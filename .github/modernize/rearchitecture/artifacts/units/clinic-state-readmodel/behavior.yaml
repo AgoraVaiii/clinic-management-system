@@ -1,0 +1,11 @@
+unit: clinic-state-readmodel
+side_effects: []
+branches: []
+error_paths: []
+concurrency:
+  model: sync
+  tx_boundary:
+    source_loc: "backend/src/main/java/com/clinic/api/ClinicStateController.java:28"
+    scope: "Read-only snapshot across related tables."
+    isolation: "database default"
+    must_preserve: false

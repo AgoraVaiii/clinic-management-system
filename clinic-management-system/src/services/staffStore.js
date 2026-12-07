@@ -1,152 +1,109 @@
-/**
- * Staff accounts and login session (prototype only).
- *
- * Accounts are stored in localStorage with plain-text passwords. This is NOT secure
- * authentication; a real deployment must authenticate on the server (e.g. Spring Security)
- * and store hashed passwords. Do not use real credentials.
- *
- * The session lives in memory only, so reloading the page requires a new login (same as the
- * original HTML).
- */
 import { useSyncExternalStore } from 'react';
 
-export const STAFF_KEY = 'clinic_staff_accounts_v1';
 export const DEFAULT_STAFF_PASSWORD = '123456';
 
-const initialStaff = () => [
-  { username: 'admin', name: 'Administrator', role: 'admin', password: DEFAULT_STAFF_PASSWORD },
-  { username: 'clinician', name: 'Demo Clinician', role: 'clinician', password: DEFAULT_STAFF_PASSWORD },
-];
-
-function readAccounts() {
-  const raw = localStorage.getItem(STAFF_KEY);
-  if (raw === null) {
-    const seed = initialStaff();
-    localStorage.setItem(STAFF_KEY, JSON.stringify(seed));
-    return seed;
-  }
-  const data = JSON.parse(raw);
-  if (!Array.isArray(data)) throw Error('Invalid account store');
-  return data;
-}
-
-function saveAccounts(accounts) {
-  localStorage.setItem(STAFF_KEY, JSON.stringify(accounts));
-  auth = { ...auth, accounts };
-  emit();
-}
-
-// auth = { session: {username, role, name} | null, notice: string, accounts: [] }
+const apiBase = () => import.meta.env.VITE_API_BASE_URL || (import.meta.env.DEV ? 'http://localhost:8080' : '');
 let auth = { session: null, notice: '', accounts: [] };
-try { auth.accounts = readAccounts(); } catch { auth.notice = 'Account storage is unavailable.'; }
-
+let credentials = null;
 const listeners = new Set();
-const emit = () => listeners.forEach((fn) => fn());
-const subscribe = (fn) => { listeners.add(fn); return () => listeners.delete(fn); };
-const getAuth = () => auth;
+const emit = () => listeners.forEach((listener) => listener());
 
-/** React hook: { session, notice, accounts } */
-export function useAuth() {
-  return useSyncExternalStore(subscribe, getAuth, getAuth);
+export function getStaffAuthorization() {
+  return credentials ? `Basic ${credentials}` : null;
 }
 
-/** Returns { ok, usedDefaultPassword } or { ok: false, error }. */
-export function login(username, password) {
+async function authFetch(path, { method = 'GET', body } = {}) {
+  if (!credentials) return { ok: false, error: 'Your session has expired. Please sign in again.' };
   try {
-    const name = String(username).trim().toLowerCase();
-    const account = readAccounts().find((a) => a.username === name && a.password === password);
-    if (!account) return { ok: false, error: 'Incorrect username or password.' };
-    auth = { ...auth, accounts: readAccounts(), notice: '', session: { username: account.username, role: account.role, name: account.name } };
+    const response = await fetch(`${apiBase()}${path}`, {
+      method,
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Basic ${credentials}`,
+      },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) return { ok: false, error: payload.error || `Backend returned HTTP ${response.status}.` };
+    if (Array.isArray(payload)) return { ok: true, data: payload };
+    return { ok: true, ...payload };
+  } catch {
+    return { ok: false, error: 'Could not reach the clinic API.' };
+  }
+}
+
+export function useAuth() {
+  return useSyncExternalStore(
+    (listener) => { listeners.add(listener); return () => listeners.delete(listener); },
+    () => auth,
+    () => auth,
+  );
+}
+
+export async function login(username, password) {
+  const cleanUsername = String(username).trim().toLowerCase();
+  if (!cleanUsername || !password) return { ok: false, error: 'Enter your username and password.' };
+  try {
+    const response = await fetch(`${apiBase()}/api/demo/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: cleanUsername, password }),
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) return { ok: false, error: payload.error || 'Incorrect username or password.' };
+    credentials = btoa(unescape(encodeURIComponent(`${cleanUsername}:${password}`)));
+    auth = {
+      session: { username: payload.username, role: payload.role, name: payload.name },
+      notice: '',
+      accounts: [],
+    };
     emit();
+    if (payload.role === 'admin') await refreshAccounts();
     return { ok: true, usedDefaultPassword: password === DEFAULT_STAFF_PASSWORD };
   } catch {
-    return { ok: false, error: 'Account storage is unavailable. Enable browser storage and try again.' };
+    return { ok: false, error: 'Could not reach the clinic API.' };
   }
 }
 
 export function logout(notice = '') {
-  auth = { ...auth, session: null, notice };
+  credentials = null;
+  auth = { session: null, notice, accounts: [] };
   emit();
 }
 
-const isAdmin = () => auth.session?.role === 'admin';
-
-export function createStaffAccount(name, username, role) {
-  if (!isAdmin()) return { ok: false, error: 'Only administrators can create accounts.' };
-  const cleanName = String(name).trim();
-  const cleanUser = String(username).trim().toLowerCase();
-  try {
-    const accounts = readAccounts();
-    if (!cleanName || !/^[a-z0-9_.-]{3,40}$/.test(cleanUser)) return { ok: false, error: 'Enter a valid name and username.' };
-    if (!['clinician', 'dentist', 'doctor'].includes(role)) return { ok: false, error: 'Select a valid staff role.' };
-    if (accounts.some((a) => a.username === cleanUser)) return { ok: false, error: 'This username is already in use.' };
-    saveAccounts([...accounts, { name: cleanName, username: cleanUser, role, password: DEFAULT_STAFF_PASSWORD }]);
-    return { ok: true, message: `${role[0].toUpperCase()}${role.slice(1)} account created: ${cleanUser} / ${DEFAULT_STAFF_PASSWORD}` };
-  } catch {
-    return { ok: false, error: 'Unable to save account. Check browser storage.' };
-  }
+export async function refreshAccounts() {
+  if (auth.session?.role !== 'admin') return { ok: true };
+  const result = await authFetch('/api/demo/auth/accounts');
+  if (!result.ok) return result;
+  auth = { ...auth, accounts: result.data };
+  emit();
+  return { ok: true };
 }
 
-export function resetPassword(username) {
-  if (!isAdmin()) return { ok: false, error: 'Only administrators can reset passwords.' };
-  try {
-    const accounts = readAccounts();
-    const account = accounts.find((x) => x.username === username);
-    if (!account) return { ok: false, error: 'Account not found.' };
-    account.password = DEFAULT_STAFF_PASSWORD;
-    saveAccounts(accounts);
-    if (auth.session?.username === username) {
-      logout(`Your password was reset. Sign in again using ${DEFAULT_STAFF_PASSWORD}.`);
-      return { ok: true, loggedOut: true };
-    }
-    return { ok: true, message: `Password reset for ${username}. Temporary password: ${DEFAULT_STAFF_PASSWORD}.` };
-  } catch {
-    return { ok: false, error: 'Unable to reset password. Check browser storage.' };
-  }
+export async function createStaffAccount(name, username, role) {
+  const result = await authFetch('/api/demo/auth/accounts', {
+    method: 'POST',
+    body: { name, username, role },
+  });
+  if (result.ok) await refreshAccounts();
+  return result;
 }
 
-export function deleteStaffAccount(username) {
-  if (!isAdmin()) return { ok: false, error: 'Only administrators can delete staff accounts.' };
-  if (auth.session.username === username) return { ok: false, error: 'You cannot delete the account you are currently signed in with.' };
-  try {
-    const accounts = readAccounts();
-    const account = accounts.find((item) => item.username === username);
-    if (!account) return { ok: false, error: 'Account not found.' };
-    if (account.role === 'admin' && accounts.filter((item) => item.role === 'admin').length <= 1)
-      return { ok: false, error: 'The last administrator account cannot be deleted.' };
-    saveAccounts(accounts.filter((item) => item.username !== username));
-    return { ok: true, message: `Staff account ${username} was deleted.` };
-  } catch {
-    return { ok: false, error: 'Unable to delete account. Check browser storage.' };
-  }
+export async function resetPassword(username) {
+  const result = await authFetch(`/api/demo/auth/accounts/${encodeURIComponent(username)}/reset`, { method: 'POST' });
+  if (result.ok) await refreshAccounts();
+  return result;
 }
 
-/** `isDefaultPrompt` = the forced "change your default password" flow (no current password asked). */
-export function changePassword({ current, next, confirmation, isDefaultPrompt }) {
-  if (!auth.session) return { ok: false, error: 'You are not signed in.' };
-  try {
-    const accounts = readAccounts();
-    const account = accounts.find((x) => x.username === auth.session.username);
-    if (!account) throw Error('Account unavailable');
-    if ((isDefaultPrompt && account.password !== DEFAULT_STAFF_PASSWORD) || (!isDefaultPrompt && account.password !== current))
-      return { ok: false, error: 'Current password is incorrect or has changed.' };
-    if (next.length < 8 || next === DEFAULT_STAFF_PASSWORD || next === account.password)
-      return { ok: false, error: 'Choose a different password of at least 8 characters.' };
-    if (next !== confirmation) return { ok: false, error: 'Passwords do not match.' };
-    account.password = next;
-    saveAccounts(accounts);
-    return { ok: true };
-  } catch {
-    return { ok: false, error: 'Unable to save password. Check browser storage.' };
-  }
+export async function deleteStaffAccount(username) {
+  const result = await authFetch(`/api/demo/auth/accounts/${encodeURIComponent(username)}`, { method: 'DELETE' });
+  if (result.ok) await refreshAccounts();
+  return result;
 }
 
-// If another tab changes the accounts while signed in, sign out (same as the original).
-if (typeof window !== 'undefined') {
-  window.addEventListener('storage', (e) => {
-    if (e.key !== STAFF_KEY) return;
-    try { auth = { ...auth, accounts: readAccounts() }; } catch { /* ignore */ }
-    if (auth.session) logout('Staff accounts changed. Please sign in again.');
-    else emit();
+export async function changePassword({ current, next, confirmation, isDefaultPrompt }) {
+  return authFetch('/api/demo/auth/change-password', {
+    method: 'POST',
+    body: { current, next, confirmation, isDefaultPrompt },
   });
 }

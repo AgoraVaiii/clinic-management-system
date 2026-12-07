@@ -1,0 +1,23 @@
+unit: staff-auth-api
+side_effects:
+  - source_loc: "backend/src/main/java/com/clinic/api/StaffAuthController.java:76"
+    effect: "Creates, deactivates, resets, or updates staff account credentials."
+    must_preserve: true
+branches:
+  - source_loc: "backend/src/main/java/com/clinic/api/StaffAuthController.java:45"
+    condition: "Account is inactive or password does not match."
+    behavior: "Reject authentication with 401."
+    must_preserve: true
+error_paths:
+  - source_loc: "backend/src/main/java/com/clinic/api/StaffAuthController.java:30"
+    trigger: "Invalid or missing credentials."
+    outcome: "400 or 401 with {error}"
+    contract: "400/401 application/json"
+    must_preserve: true
+concurrency:
+  model: sync
+  tx_boundary:
+    source_loc: "backend/src/main/java/com/clinic/api/StaffAuthController.java:76"
+    scope: "One staff account update per request."
+    isolation: "database default"
+    must_preserve: true

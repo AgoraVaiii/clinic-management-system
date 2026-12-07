@@ -1,0 +1,7 @@
+unit: clinic-workflow-api
+commit: false
+candidate_splits:
+  - id: "backend/src/main/java/com/clinic/api/ClinicWorkflowController.java:64"
+    drivers: [concern_split]
+    rationale: "Split request queue actions from clinical intake and specialist completion concerns."
+    source_slice: {file: backend/src/main/java/com/clinic/api/ClinicWorkflowController.java, lines: [64, 179]}

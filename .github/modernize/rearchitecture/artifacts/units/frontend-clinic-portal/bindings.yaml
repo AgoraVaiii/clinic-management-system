@@ -1,0 +1,15 @@
+unit: frontend-clinic-portal
+bindings:
+  - type: route-declaration
+    name: "/clinic"
+    source_loc: "clinic-management-system/src/App.jsx:28"
+    target: "ClinicPortal"
+    must_appear_in_target: true
+    notes: "Staff login and role workspace route."
+runtime_config:
+  - key: VITE_API_BASE_URL
+    source_loc: "clinic-management-system/src/services/staffStore.js:3"
+    source: env
+    default_value: "localhost:8080 in development, same origin in production"
+    must_appear_in_target: true
+    notes: "Backend base URL."

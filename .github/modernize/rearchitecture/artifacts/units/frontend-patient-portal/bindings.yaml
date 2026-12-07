@@ -1,0 +1,15 @@
+unit: frontend-patient-portal
+bindings:
+  - type: route-declaration
+    name: "/patient"
+    source_loc: "clinic-management-system/src/App.jsx:27"
+    target: "PatientPortal"
+    must_appear_in_target: true
+    notes: "Patient booking and status route."
+runtime_config:
+  - key: VITE_API_BASE_URL
+    source_loc: "clinic-management-system/src/services/clinicService.js:11"
+    source: env
+    default_value: "localhost:8080 in development, same origin in production"
+    must_appear_in_target: true
+    notes: "Backend base URL."

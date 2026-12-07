@@ -1,0 +1,29 @@
+flows:
+  - name: Staff credentials
+    medium: http-header
+    key: Authorization
+    writer:
+      unit: frontend-clinic-portal
+      source_loc: "clinic-management-system/src/services/staffStore.js:9"
+    reader:
+      unit: staff-auth-api
+      source_loc: "backend/src/main/java/com/clinic/api/WebSecurityConfig.java:24"
+    pairing: matched
+    must_preserve: true
+    must_confirm: null
+    verification_hint: "Verify login succeeds, protected endpoints reject anonymous and wrong-role requests, and logout drops credentials."
+    notes: "Basic credentials are held only in memory and added to staff API calls."
+  - name: Clinic read model refresh
+    medium: http-header
+    key: Authorization
+    writer:
+      unit: frontend-clinic-portal
+      source_loc: "clinic-management-system/src/services/clinicStore.js:189"
+    reader:
+      unit: clinic-state-readmodel
+      source_loc: "backend/src/main/java/com/clinic/api/ClinicStateController.java:28"
+    pairing: matched
+    must_preserve: true
+    must_confirm: null
+    verification_hint: "Verify state refresh after staff login and after database mutations."
+    notes: "The frontend sends credentials and replaces its UI state with the backend read model."

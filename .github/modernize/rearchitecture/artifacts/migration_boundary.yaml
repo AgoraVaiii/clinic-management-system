@@ -1,0 +1,31 @@
+user_intent:
+  raw_request: "Audit and refactor the clinic application for maintainability and security without disrupting workflows."
+  inferred_acceptance: ["preserve existing patient, appointment, consultation, inventory, and reporting workflows", "secure staff authentication", "validate affected builds and tests"]
+  cleanup_required: false
+strategy: phased
+runtime_reachable:
+  - backend/src/main/java/com/clinic/api/
+  - backend/src/main/resources/
+  - clinic-management-system/src/
+must_rewrite:
+  - path: backend/src/main/java/com/clinic/api/WebSecurityConfig.java
+    reason: "Protect staff and medical data with server-side authentication and authorization."
+  - path: backend/src/main/java/com/clinic/api/StaffAuthController.java
+    reason: "Replace browser-only staff authentication with database-backed account operations."
+  - path: backend/src/main/java/com/clinic/api/StaffUserDetailsService.java
+    reason: "Provide Spring Security identity and role resolution from staff_users."
+  - path: clinic-management-system/src/services/staffStore.js
+    reason: "Store staff sessions in memory and authenticate through the backend."
+copy_as_is:
+  - backend/src/main/java/com/clinic/api/BookingController.java
+  - backend/src/main/java/com/clinic/api/ClinicWorkflowController.java
+  - backend/src/main/java/com/clinic/api/ClinicStateController.java
+  - backend/src/main/java/com/clinic/api/MedicalRecordController.java
+legacy_allowed_to_remain:
+  - clinic-management-system/src/services/clinicStore.js
+  - clinic-management-system/src/services/clinicService.js
+defer_cleanup:
+  - "Move controller SQL and duplicate read models behind repositories/services in a later focused refactor."
+  - "Remove localStorage demo state after database-only deployment is fully adopted."
+full_rewrite_reason: null
+implementation_rule: "Implement must_rewrite scope plus copy_as_is compatibility. Do not use source_anchors as the rewrite inventory."

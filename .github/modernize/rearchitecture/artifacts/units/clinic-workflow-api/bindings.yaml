@@ -1,0 +1,9 @@
+unit: clinic-workflow-api
+bindings:
+  - type: route-declaration
+    name: "@RequestMapping /api/demo/clinic-requests"
+    source_loc: "backend/src/main/java/com/clinic/api/ClinicWorkflowController.java:28"
+    target: "ClinicWorkflowController"
+    must_appear_in_target: true
+    notes: "Clinical staff workflow routes."
+runtime_config: []

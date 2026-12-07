@@ -1,0 +1,7 @@
+unit: frontend-patient-portal
+commit: false
+candidate_splits:
+  - id: "clinic-management-system/src/pages/PatientPortal.jsx:1"
+    drivers: [concern_split]
+    rationale: "Separate booking workflow components from referral status lookup components."
+    source_slice: {file: clinic-management-system/src/pages/PatientPortal.jsx, lines: [1, 80]}
