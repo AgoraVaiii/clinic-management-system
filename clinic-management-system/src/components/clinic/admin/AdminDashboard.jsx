@@ -23,7 +23,7 @@ export default function AdminDashboard({ onChangePassword, onLogout }) {
     ['Clinician accounts', active.filter((a) => a.role === 'clinician').length],
     ['Doctor accounts', active.filter((a) => a.role === 'doctor').length],
     ['Dentist accounts', active.filter((a) => a.role === 'dentist').length],
-    ['Using temporary password', active.filter((a) => a.mustChangePassword).length],
+    ['Using default password', active.filter((a) => a.mustChangePassword).length],
   ];
 
   return (

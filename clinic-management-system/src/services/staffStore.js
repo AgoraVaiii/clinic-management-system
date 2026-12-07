@@ -13,6 +13,8 @@ import { resetClinicState } from './clinicStore';
 import { withLoading } from './loadingStore';
 
 export const SESSION_EXPIRED_NOTICE = 'Your session expired. Please sign in again.';
+/** Shown in the admin UI. The server sets this password on new and reset accounts. */
+export const DEFAULT_STAFF_PASSWORD = '123456789';
 
 // ---------------------------------------------------------------- role mapping (the only place)
 
@@ -135,7 +137,7 @@ export async function refreshAccounts() {
   return { ok: true };
 }
 
-/** Returns { ok, message, username, temporaryPassword }. The temporary password is shown once. */
+/** Returns { ok, message, username, defaultPassword }. New accounts get the default password. */
 export function createStaffAccount(name, username, role) {
   const cleanName = String(name).trim();
   const cleanUser = String(username).trim().toLowerCase();
@@ -151,13 +153,13 @@ export function createStaffAccount(name, username, role) {
     return {
       ok: true,
       username: account.username,
-      temporaryPassword: result.payload.temporaryPassword,
-      message: `${account.role[0].toUpperCase()}${account.role.slice(1)} account created: ${account.username}`,
+      defaultPassword: result.payload.defaultPassword,
+      message: `${account.role[0].toUpperCase()}${account.role.slice(1)} account created: ${account.username} / ${result.payload.defaultPassword}`,
     };
   });
 }
 
-/** Returns { ok, message, username, temporaryPassword }. */
+/** Resets to the default password. Returns { ok, message, username, defaultPassword }. */
 export function resetPassword(username) {
   return withLoading('Resetting password...', async () => {
     const result = await call(`/api/staff/accounts/${encodeURIComponent(username)}/reset-password`, { method: 'POST' });
@@ -166,8 +168,8 @@ export function resetPassword(username) {
     return {
       ok: true,
       username,
-      temporaryPassword: result.payload.temporaryPassword,
-      message: `Password reset for ${username}. Their open sessions were signed out.`,
+      defaultPassword: result.payload.defaultPassword,
+      message: `Password reset for ${username}. Default password: ${result.payload.defaultPassword}. Their open sessions were signed out.`,
     };
   });
 }

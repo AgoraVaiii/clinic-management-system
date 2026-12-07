@@ -228,8 +228,6 @@
 .clinic-app .staff-pill { display: inline-block; border-radius: 20px; padding: 6px 9px; background: #e3f6e9; color: #21864a; font-size: 11px; }
 .clinic-app .staff-pill.pending { background: #fff2d9; color: #986000; }
 .clinic-app .staff-warning { background: #fff4dc; padding: 12px; border-radius: 8px; color: #805400; margin: 14px 0; font-size: 12px; line-height: 1.6; }
-.clinic-app .temp-password { display: grid; gap: 8px; margin-top: 12px; }
-.clinic-app .temp-password-value { font-family: Consolas, 'Courier New', monospace; font-size: 16px; letter-spacing: 1px; background: #fff; border: 1px solid #e6c98a; border-radius: 6px; padding: 8px 10px; user-select: all; word-break: break-all; }
 
 /* ---------- dental examination ---------- */
 .clinic-app .dental-exam { background: #f1f5f7; color: #203347; border-radius: 10px; overflow: visible; }

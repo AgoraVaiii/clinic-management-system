@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { deleteStaffAccount, resetPassword, useAuth } from '../../../services/staffStore';
-import TemporaryPassword from './TemporaryPassword';
+import { deleteStaffAccount, resetPassword, useAuth, DEFAULT_STAFF_PASSWORD } from '../../../services/staffStore';
 
 const ROLE_LABELS = { admin: 'Administrator', clinician: 'Clinician', dentist: 'Dentist', doctor: 'Doctor' };
 
@@ -8,16 +7,13 @@ const ROLE_LABELS = { admin: 'Administrator', clinician: 'Clinician', dentist: '
 export default function StaffTable() {
   const { accounts, session } = useAuth();
   const [message, setMessage] = useState({ text: '', error: false });
-  const [credential, setCredential] = useState(null);
   const activeAccounts = accounts.filter((a) => a.active);
 
   async function handleReset(username) {
-    if (!confirm(`Reset the password for ${username}? A new temporary password will be generated and their open sessions signed out.`)) return;
-    setCredential(null);
+    if (!confirm(`Reset the password for ${username}? It will be set to the default password (${DEFAULT_STAFF_PASSWORD}) and their open sessions signed out.`)) return;
     const result = await resetPassword(username);
     if (!result.ok) return setMessage({ text: result.error, error: true });
     setMessage({ text: result.message, error: false });
-    setCredential({ username: result.username, password: result.temporaryPassword });
   }
 
   async function handleDelete(account) {
@@ -29,7 +25,7 @@ export default function StaffTable() {
   return (
     <section className="panel">
       <h2>Manage staff accounts</h2>
-      <p className="staff-text">Reset forgotten passwords to a new temporary password. Staff must change it when signing in.</p>
+      <p className="staff-text">Reset forgotten passwords to the default ({DEFAULT_STAFF_PASSWORD}). Staff must change it when signing in.</p>
       <div style={{ marginTop: 16, overflow: 'auto' }}>
         <table className="staff-table">
           <thead>
@@ -47,7 +43,7 @@ export default function StaffTable() {
                   <td>{ROLE_LABELS[a.role] || 'Unknown'}</td>
                   <td>
                     <span className={`staff-pill ${a.mustChangePassword ? 'pending' : ''}`}>
-                      {a.mustChangePassword ? 'Temporary password' : 'Changed'}
+                      {a.mustChangePassword ? 'Default password' : 'Changed'}
                     </span>
                   </td>
                   <td>
@@ -79,9 +75,6 @@ export default function StaffTable() {
         </table>
       </div>
       <p className={`staff-msg ${message.error ? 'error' : ''}`} role="status">{message.text}</p>
-      {credential && (
-        <TemporaryPassword username={credential.username} password={credential.password} onDismiss={() => setCredential(null)} />
-      )}
     </section>
   );
 }

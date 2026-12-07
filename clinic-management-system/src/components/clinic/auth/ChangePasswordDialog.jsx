@@ -24,15 +24,15 @@ function PasswordForm({ isDefaultPrompt, onClose, onChanged }) {
 
   return (
     <form onSubmit={handleSubmit}>
-      <h2 id="staffPasswordTitle">{isDefaultPrompt ? 'Change your temporary password' : 'Change password'}</h2>
+      <h2 id="staffPasswordTitle">{isDefaultPrompt ? 'Change your default password' : 'Change password'}</h2>
       {isDefaultPrompt && (
         <p className="staff-warning">
-          You signed in with a temporary password. Choose your own password to continue. Until you do, you can only
+          You signed in with the default password. Choose your own password to continue. Until you do, you can only
           change your password or log out.
         </p>
       )}
       <label className="staff-field">
-        {isDefaultPrompt ? 'Temporary password' : 'Current password'}
+        {isDefaultPrompt ? 'Default password' : 'Current password'}
         <PasswordInput autoComplete="current-password" required value={current} onChange={(e) => setCurrent(e.target.value)} />
       </label>
       <label className="staff-field">
@@ -54,7 +54,7 @@ function PasswordForm({ isDefaultPrompt, onClose, onChanged }) {
 }
 
 /**
- * Props: open, isDefaultPrompt (forced after signing in with a temporary password), onClose, onChanged.
+ * Props: open, isDefaultPrompt (forced after signing in with the default password), onClose, onChanged.
  * In the forced prompt, onClose should log the user out: the API allows nothing else until the password changes.
  */
 export default function ChangePasswordDialog({ open, isDefaultPrompt = false, onClose, onChanged }) {

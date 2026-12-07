@@ -46,7 +46,7 @@ export default function ClinicPortal() {
     );
   }
 
-  // Until the temporary password is changed, the API allows only change-password and logout.
+  // Until the default password is changed, the API allows only change-password and logout.
   if (session.mustChangePassword) {
     return (
       <ClinicScope className="login-locked">
