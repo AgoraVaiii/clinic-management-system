@@ -190,6 +190,12 @@
 .patient-app .field select:focus,
 .patient-app .field textarea:focus,
 .patient-app .code-input:focus { outline: 2px solid #a5c8ef; outline-offset: 1px; }
+/* Required fields left empty or invalid after the patient tries to submit (browser :user-invalid). */
+.patient-app .field input:user-invalid,
+.patient-app .field select:user-invalid,
+.patient-app .field textarea:user-invalid { border-color: var(--red); background: #fff6f6; box-shadow: 0 0 0 2px rgba(180, 35, 24, 0.12); }
+.patient-app input[type="checkbox"]:user-invalid,
+.patient-app input[type="radio"]:user-invalid { outline: 2px solid var(--red); outline-offset: 2px; }
 .patient-app .hint { font-size: 11px; color: var(--muted); line-height: 1.5; }
 
 .patient-app .person-types { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }

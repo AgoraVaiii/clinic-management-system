@@ -176,6 +176,8 @@
 .clinic-app .record-form-grid input:read-only { background: #f3f5f8; color: #596577; cursor: default; }
 .clinic-app .consultation-description { margin: 8px 0 14px; color: #5c6673; font-size: 14px; line-height: 1.55; }
 .clinic-app .record-form-grid .form-wide { grid-column: 1 / -1; }
+/* Required fields left empty on submit (RecordDialog). */
+.clinic-app .record-form-grid .field-invalid { border-color: var(--red); background: #fff6f6; box-shadow: 0 0 0 2px rgba(220, 69, 69, 0.15); }
 .clinic-app .form-error { color: #b42318; font-size: 12px; margin-top: 10px; min-height: 14px; }
 
 /* ---------- login ---------- */

@@ -40,7 +40,7 @@ export default function BookingForm({ onSubmitted }) {
   }
 
   return (
-    <form onSubmit={handleSubmit}>
+    <form onSubmit={handleSubmit} onInvalidCapture={() => setError('Complete the highlighted fields before submitting.')}>
       <ApplicantTypeSelector value={values.visitorType} onChange={(t) => setField('visitorType', t)} />
       <PersonalInfoFields values={values} setField={setField} />
       <fieldset className="health-group clinic-visit-question">
