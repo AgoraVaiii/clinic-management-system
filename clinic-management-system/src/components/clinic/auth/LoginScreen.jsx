@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import PasswordInput from '../../common/PasswordInput';
 import { login, useAuth } from '../../../services/staffStore';
 
 /**
@@ -32,7 +33,7 @@ export default function LoginScreen({ onLoggedIn }) {
         </label>
         <label htmlFor="loginPassword">
           Password
-          <input id="loginPassword" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+          <PasswordInput id="loginPassword" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
         </label>
         <button type="submit">Log In</button>
         <div className="login-error" role="alert" aria-live="polite">{error || notice}</div>

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import PasswordInput from '../../common/PasswordInput';
 import Modal from '../../common/Modal';
 import { changePassword } from '../../../services/staffStore';
 
@@ -10,7 +11,12 @@ function PasswordForm({ isDefaultPrompt, onClose, onChanged }) {
 
   async function handleSubmit(e) {
     e.preventDefault();
-    const result = await changePassword({ current, next, confirmation });
+    let result;
+    try {
+      result = await changePassword({ current, next, confirmation });
+    } catch {
+      result = { ok: false, error: 'Could not save your password. Please try again.' };
+    }
     if (!result.ok) return setError(result.error);
     if (!isDefaultPrompt) onClose();
     onChanged?.();
@@ -27,15 +33,15 @@ function PasswordForm({ isDefaultPrompt, onClose, onChanged }) {
       )}
       <label className="staff-field">
         {isDefaultPrompt ? 'Temporary password' : 'Current password'}
-        <input type="password" autoComplete="current-password" required value={current} onChange={(e) => setCurrent(e.target.value)} />
+        <PasswordInput autoComplete="current-password" required value={current} onChange={(e) => setCurrent(e.target.value)} />
       </label>
       <label className="staff-field">
         New password
-        <input type="password" minLength={8} maxLength={72} required autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} />
+        <PasswordInput minLength={8} maxLength={72} required autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} />
       </label>
       <label className="staff-field">
         Confirm new password
-        <input type="password" minLength={8} maxLength={72} required autoComplete="new-password" value={confirmation} onChange={(e) => setConfirmation(e.target.value)} />
+        <PasswordInput minLength={8} maxLength={72} required autoComplete="new-password" value={confirmation} onChange={(e) => setConfirmation(e.target.value)} />
       </label>
       <p className="staff-text">Use at least 8 characters, different from your current password.</p>
       <p className="staff-msg error" role="alert">{error}</p>

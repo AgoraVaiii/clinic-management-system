@@ -118,8 +118,8 @@ export function changePassword({ current, next, confirmation }) {
       method: 'POST', body: { currentPassword: current, newPassword: next },
     });
     if (!result.ok) return fail(result);
-    const current = getStoredSession();
-    if (current) saveSession(current.token, current.expiresAt, result.payload.user);
+    const stored = getStoredSession();
+    if (stored) saveSession(stored.token, stored.expiresAt, result.payload.user);
     return { ok: true };
   });
 }
