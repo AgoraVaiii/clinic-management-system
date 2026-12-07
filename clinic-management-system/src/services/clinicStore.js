@@ -189,7 +189,7 @@ export const getState = () => state;
 
 /** Replaces the in-memory UI model with a read model loaded from Spring Boot. */
 export async function refreshClinicState() {
-  const base = import.meta.env.VITE_API_BASE_URL || (import.meta.env.DEV ? 'http://localhost:8080' : '');
+  const base = import.meta.env.VITE_API_BASE_URL || 'https://testing-production-0073eb82.up.railway.app';
   try {
     const response = await fetch(`${base}/api/demo/state`);
     const payload = await response.json().catch(() => ({}));

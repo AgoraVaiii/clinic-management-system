@@ -37,7 +37,7 @@ Open a second terminal in `clinic-management-system` and run:
 npm run dev
 ```
 
-Vite calls `http://localhost:8080` by default. The Main frontend layout and workflow are retained; this Main version has no appointment-scheduling control.
+Vite calls the deployed backend `https://testing-production-0073eb82.up.railway.app` by default. Set `VITE_API_BASE_URL=http://localhost:8080` to use a local API. The Main frontend layout and workflow are retained; this Main version has no appointment-scheduling control.
 
 ## Hosting
 

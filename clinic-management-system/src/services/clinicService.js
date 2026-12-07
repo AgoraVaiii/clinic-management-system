@@ -10,7 +10,7 @@ import { formatRecordVitals, validateRecordInput } from '../utils/validation';
 
 const fail = (error) => ({ ok: false, error });
 const isDatabaseId = (id) => typeof id === 'string' && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(id);
-const apiBase = () => import.meta.env.VITE_API_BASE_URL || (import.meta.env.DEV ? 'http://localhost:8080' : '');
+const apiBase = () => import.meta.env.VITE_API_BASE_URL || 'https://testing-production-0073eb82.up.railway.app';
 
 async function postDatabaseAction(path, body = {}) {
   try {
