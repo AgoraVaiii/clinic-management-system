@@ -1,4 +1,8 @@
-package com.clinic.api;
+package com.clinic.api.service;
+
+import com.clinic.api.dto.*;
+import com.clinic.api.repository.ClinicRepository;
+import org.springframework.stereotype.Service;
 
 import java.sql.Timestamp;
 import java.time.LocalDateTime;
@@ -9,23 +13,16 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowCallbackHandler;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
 
 /** Read model for the existing React store; all values are read from relational tables. */
-@RestController
-@RequestMapping("/api/demo/state")
-public class ClinicStateController {
-    private final JdbcTemplate jdbc;
+@Service
+public class ClinicStateService {
+    private final ClinicRepository repository;
 
-    public ClinicStateController(JdbcTemplate jdbc) {
-        this.jdbc = jdbc;
+    public ClinicStateService(ClinicRepository repository) {
+        this.repository = repository;
     }
-
-    @GetMapping
     public Map<String, Object> state() {
         List<Map<String, Object>> requests = loadRequests("PENDING");
         List<Map<String, Object>> queue = loadRequests("ACCEPTED");
@@ -34,7 +31,7 @@ public class ClinicStateController {
             .filter(row -> "Awaiting doctor".equals(row.get("status")) || "Awaiting dentist".equals(row.get("status")))
             .toList();
         List<Map<String, Object>> dentalRecords = loadDentalRecords();
-        List<Map<String, Object>> students = jdbc.query("""
+        List<Map<String, Object>> students = repository.query("""
             SELECT p.identifier, p.visitor_type, p.full_name, p.course, p.year_level,
                    p.department, p.guest_relation, p.address, p.birth_date, p.sex, p.blood_type,
                    p.emergency_contact_name, p.emergency_contact_relation, p.emergency_contact_phone,
@@ -65,7 +62,7 @@ public class ClinicStateController {
                 patient.put("profile", profile);
                 return patient;
             });
-        List<Map<String, Object>> audit = jdbc.query("""
+        List<Map<String, Object>> audit = repository.query("""
             SELECT action, summary, created_at FROM audit_logs ORDER BY created_at DESC LIMIT 250
             """, (rs, row) -> Map.of(
                 "action", rs.getString("action"),
@@ -86,7 +83,7 @@ public class ClinicStateController {
     }
 
     private List<Map<String, Object>> loadRequests(String status) {
-        List<Map<String, Object>> items = jdbc.query("""
+        List<Map<String, Object>> items = repository.query("""
             SELECT cr.id::text id, cr.tracking_code, p.visitor_type, p.full_name, p.identifier,
                    p.course, p.year_level, p.department, p.guest_relation, cr.service_type,
                    cr.concern, cr.details, cr.submitted_at, cr.decision_reason, a.remarks
@@ -124,7 +121,7 @@ public class ClinicStateController {
         List<UUID> ids = items.stream().map(row -> UUID.fromString((String) row.get("id"))).toList();
         Map<UUID, Map<String, String>> answers = new LinkedHashMap<>();
         String placeholders = String.join(",", Collections.nCopies(ids.size(), "?"));
-        jdbc.query("SELECT request_id, question_code, answer FROM request_health_answers WHERE request_id IN (" + placeholders + ")",
+        repository.query("SELECT request_id, question_code, answer FROM request_health_answers WHERE request_id IN (" + placeholders + ")",
             (RowCallbackHandler) rs -> answers.computeIfAbsent(rs.getObject("request_id", UUID.class), ignored -> new LinkedHashMap<>())
                 .put(rs.getString("question_code"), rs.getString("answer")), ids.toArray());
         for (Map<String, Object> item : items)
@@ -132,7 +129,7 @@ public class ClinicStateController {
     }
 
     private List<Map<String, Object>> loadVisits() {
-        return jdbc.query("""
+        return repository.query("""
             SELECT cv.id::text id, p.identifier, p.full_name, p.course, p.year_level,
                    cr.service_type, cr.concern, cr.tracking_code, cv.status, cv.routed_to,
                    cv.systolic_bp, cv.diastolic_bp, cv.pulse_rate, cv.respiratory_rate,
@@ -178,7 +175,7 @@ public class ClinicStateController {
 
     private List<Map<String, Object>> loadDentalRecords() {
         Map<String, Map<String, Object>> grouped = new LinkedHashMap<>();
-        jdbc.query("""
+        repository.query("""
             SELECT de.id::text id, p.identifier, p.full_name, de.examined_at AT TIME ZONE 'Asia/Manila' examined_at,
                    de.remarks, tf.tooth_number
             FROM dental_examinations de JOIN clinical_visits cv ON cv.id=de.visit_id
@@ -228,3 +225,11 @@ public class ClinicStateController {
         try { return rs.getTimestamp(column); } catch (Exception ex) { throw new IllegalStateException(ex); }
     }
 }
+
+
+
+
+
+
+
+

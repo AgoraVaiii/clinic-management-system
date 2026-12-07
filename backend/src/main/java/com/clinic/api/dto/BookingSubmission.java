@@ -1,4 +1,4 @@
-package com.clinic.api;
+package com.clinic.api.dto;
 
 import java.util.Map;
 
@@ -24,3 +24,4 @@ public record BookingSubmission(
     String concern,
     String details
 ) {}
+

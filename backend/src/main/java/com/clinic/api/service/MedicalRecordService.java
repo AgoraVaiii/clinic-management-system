@@ -1,30 +1,27 @@
-package com.clinic.api;
+package com.clinic.api.service;
+
+import com.clinic.api.dto.*;
+import com.clinic.api.repository.ClinicRepository;
+import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
 
 /** Returns clinic visit records persisted in the database. */
-@RestController
-@RequestMapping("/api/demo")
-public class MedicalRecordController {
+@Service
+public class MedicalRecordService {
     private static final DateTimeFormatter TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm");
 
-    private final JdbcTemplate jdbc;
+    private final ClinicRepository repository;
 
-    public MedicalRecordController(JdbcTemplate jdbc) {
-        this.jdbc = jdbc;
+    public MedicalRecordService(ClinicRepository repository) {
+        this.repository = repository;
     }
-
-    @GetMapping("/medical-records")
     public List<MedicalRecordView> getMedicalRecords() {
-        return jdbc.query(
+        return repository.query(
             """
             SELECT cv.id::text AS id,
                    p.identifier AS student_id,
@@ -66,3 +63,11 @@ public class MedicalRecordController {
         );
     }
 }
+
+
+
+
+
+
+
+

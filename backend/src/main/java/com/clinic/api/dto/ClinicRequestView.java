@@ -1,4 +1,4 @@
-package com.clinic.api;
+package com.clinic.api.dto;
 
 import java.util.Map;
 
@@ -20,3 +20,4 @@ public record ClinicRequestView(
     String remarks,
     Map<String, String> preConsultation
 ) {}
+

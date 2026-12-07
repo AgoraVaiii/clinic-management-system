@@ -1,4 +1,8 @@
-package com.clinic.api;
+package com.clinic.api.service;
+
+import com.clinic.api.dto.*;
+import com.clinic.api.repository.ClinicRepository;
+import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.sql.Timestamp;
@@ -12,35 +16,23 @@ import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import org.springframework.http.ResponseEntity;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowCallbackHandler;
 import org.springframework.transaction.support.TransactionTemplate;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
 
 /** Clinic workflow endpoints backed by relational database records. */
-@RestController
-@RequestMapping("/api/demo/clinic-requests")
-public class ClinicWorkflowController {
+@Service
+public class ClinicWorkflowService {
     private static final Pattern NUMBER = Pattern.compile("-?\\d+(?:\\.\\d+)?");
-    private final JdbcTemplate jdbc;
+    private final ClinicRepository repository;
     private final TransactionTemplate transaction;
 
-    public ClinicWorkflowController(JdbcTemplate jdbc, TransactionTemplate transaction) {
-        this.jdbc = jdbc;
+    public ClinicWorkflowService(ClinicRepository repository, TransactionTemplate transaction) {
+        this.repository = repository;
         this.transaction = transaction;
     }
-
-    @GetMapping
     public Map<String, List<ClinicRequestView>> getQueue() {
         List<ClinicRequestView> pending = loadRequests("PENDING");
-        List<ClinicRequestView> accepted = jdbc.query(
+        List<ClinicRequestView> accepted = repository.query(
             """
             SELECT cr.id::text AS id, cr.tracking_code, p.visitor_type, p.full_name, p.identifier,
                    p.course, p.year_level, p.department, p.guest_relation, cr.service_type,
@@ -60,49 +52,41 @@ public class ClinicWorkflowController {
         );
         return Map.of("requests", pending, "queue", enrichAnswers(accepted));
     }
-
-    @PostMapping("/{id}/accept")
-    public ResponseEntity<?> accept(@PathVariable UUID id, @RequestBody(required = false) Map<String, String> body) {
+    public ServiceResult<?> accept(UUID id, Map<String, String> body) {
         String remarks = clean(body == null ? null : body.get("remarks"));
         try {
             ClinicRequestView accepted = transaction.execute(status -> {
-                int changed = jdbc.update("UPDATE consultation_requests SET status='ACCEPTED', decided_at=now() " +
+                int changed = repository.update("UPDATE consultation_requests SET status='ACCEPTED', decided_at=now() " +
                     "WHERE id=? AND status='PENDING' AND data_origin='REAL'", id);
                 if (changed == 0) throw new QueueActionException("This request is no longer pending or is not request.");
-                jdbc.update("INSERT INTO appointments(request_id, status, remarks) VALUES (?, 'ACTIVE', ?)", id, remarks);
+                repository.update("INSERT INTO appointments(request_id, status, remarks) VALUES (?, 'ACTIVE', ?)", id, remarks);
                 audit("REQUEST_ACCEPTED", id, "Request accepted");
                 return findById(id);
             });
-            return ResponseEntity.ok(accepted);
+            return ServiceResult.ok(accepted);
         } catch (QueueActionException ex) { return bad(ex.getMessage()); }
     }
-
-    @PostMapping("/{id}/decline")
-    public ResponseEntity<?> decline(@PathVariable UUID id, @RequestBody Map<String, String> body) {
+    public ServiceResult<?> decline(UUID id, Map<String, String> body) {
         String reason = clean(body == null ? null : body.get("reason"));
         if (reason.isEmpty()) return bad("A decline reason is required.");
-        int changed = jdbc.update("UPDATE consultation_requests SET status='DECLINED', decision_reason=?, decided_at=now() " +
+        int changed = repository.update("UPDATE consultation_requests SET status='DECLINED', decision_reason=?, decided_at=now() " +
             "WHERE id=? AND status='PENDING' AND data_origin='REAL'", reason, id);
         if (changed == 0) return bad("This request is no longer pending or is not request.");
         audit("REQUEST_DECLINED", id, "Request declined");
-        return ResponseEntity.ok(Map.of("ok", true));
+        return ServiceResult.ok(Map.of("ok", true));
     }
-
-    @PostMapping("/{id}/cancel")
-    public ResponseEntity<?> cancel(@PathVariable UUID id, @RequestBody Map<String, String> body) {
+    public ServiceResult<?> cancel(UUID id, Map<String, String> body) {
         String reason = clean(body.get("reason"));
         if (reason.isEmpty()) return bad("A cancellation reason is required.");
-        int changed = jdbc.update("UPDATE appointments a SET status='CANCELLED', remarks=?, updated_at=now() " +
+        int changed = repository.update("UPDATE appointments a SET status='CANCELLED', remarks=?, updated_at=now() " +
             "FROM consultation_requests cr WHERE a.request_id=cr.id AND cr.id=? AND cr.status='ACCEPTED' " +
             "AND cr.data_origin='REAL' AND a.status='ACTIVE'", reason, id);
         if (changed == 0) return bad("This appointment is no longer active.");
-        jdbc.update("UPDATE consultation_requests SET status='CANCELLED' WHERE id=? AND data_origin='REAL'", id);
+        repository.update("UPDATE consultation_requests SET status='CANCELLED' WHERE id=? AND data_origin='REAL'", id);
         audit("APPOINTMENT_CANCELLED", id, "Appointment cancelled");
-        return ResponseEntity.ok(Map.of("ok", true));
+        return ServiceResult.ok(Map.of("ok", true));
     }
-
-    @PostMapping("/{id}/complete-intake")
-    public ResponseEntity<?> completeIntake(@PathVariable UUID id, @RequestBody Map<String, String> body) {
+    public ServiceResult<?> completeIntake(UUID id, Map<String, String> body) {
         try {
             String bp = clean(body.get("bp"));
             String[] bpParts = bp.split("/", -1);
@@ -116,7 +100,7 @@ public class ClinicWorkflowController {
                 weight == null || weight.compareTo(new BigDecimal("2")) < 0 || weight.compareTo(new BigDecimal("400")) > 0)
                 return bad("Check the blood pressure, temperature, height, and weight values.");
             return transaction.execute(status -> {
-                Map<String,Object> target = jdbc.queryForMap("SELECT a.id appointment_id, now() AS started_at, cr.patient_id, cr.service_type " +
+                Map<String,Object> target = repository.queryForMap("SELECT a.id appointment_id, now() AS started_at, cr.patient_id, cr.service_type " +
                     "FROM appointments a JOIN consultation_requests cr ON cr.id=a.request_id JOIN patients p ON p.id=cr.patient_id " +
                     "WHERE cr.id=? AND cr.status='ACCEPTED' AND cr.data_origin='REAL' AND p.data_origin='REAL' " +
                     "AND a.status='ACTIVE' AND NOT EXISTS " +
@@ -125,23 +109,21 @@ public class ClinicWorkflowController {
                 boolean dental = "dental consultation".equalsIgnoreCase(service.trim());
                 String route = dental ? "DENTIST" : "DOCTOR", visitStatus = dental ? "AWAITING_DENTIST" : "AWAITING_DOCTOR";
                 UUID visitId = UUID.randomUUID();
-                jdbc.update("INSERT INTO clinical_visits(id, appointment_id, patient_id, service_type, status, routed_to, " +
+                repository.update("INSERT INTO clinical_visits(id, appointment_id, patient_id, service_type, status, routed_to, " +
                     "systolic_bp, diastolic_bp, pulse_rate, respiratory_rate, temperature_c, height_cm, weight_kg, symptoms, clinical_notes, started_at, data_origin) " +
                     "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'REAL')", visitId, target.get("appointment_id"),
                     target.get("patient_id"), service, visitStatus, route, systolic, diastolic, pulse, respiration, temp, height, weight,
                     clean(body.get("purpose")), clean(body.get("remarks")), target.get("started_at"));
-                jdbc.update("UPDATE appointments SET status='COMPLETED', updated_at=now() WHERE id=?", target.get("appointment_id"));
+                repository.update("UPDATE appointments SET status='COMPLETED', updated_at=now() WHERE id=?", target.get("appointment_id"));
                 audit("CLINICIAN_INTAKE_COMPLETED", id, "Intake routed to " + route);
-                return ResponseEntity.ok(Map.of("ok", true, "visitId", visitId.toString(), "routedTo", route, "status", visitStatus));
+                return ServiceResult.ok(Map.of("ok", true, "visitId", visitId.toString(), "routedTo", route, "status", visitStatus));
             });
         } catch (RuntimeException ex) { return bad("Could not save intake. Verify the appointment and all vital measurements."); }
     }
-
-    @GetMapping("/specialist-queue")
-    public ResponseEntity<?> specialistQueue(@RequestParam String role) {
+    public ServiceResult<?> specialistQueue(String role) {
         String route = role.trim().toUpperCase(Locale.ROOT);
         if (!route.equals("DOCTOR") && !route.equals("DENTIST")) return bad("Role must be DOCTOR or DENTIST.");
-        List<Map<String,Object>> rows = jdbc.query("""
+        List<Map<String,Object>> rows = repository.query("""
             SELECT cv.id::text visit_id, p.identifier, p.full_name, p.course, p.year_level, cr.tracking_code,
                    cr.concern, cr.service_type, cv.systolic_bp, cv.diastolic_bp, cv.pulse_rate, cv.respiratory_rate,
                    cv.temperature_c, cv.height_cm, cv.weight_kg, cv.symptoms, cv.diagnosis, cv.treatment,
@@ -168,46 +150,42 @@ public class ClinicWorkflowController {
                 item.put("remarks", rs.getString("clinical_notes")); item.put("nod", ""); item.put("physician", "");
                 return item;
             }, route.equals("DOCTOR") ? "AWAITING_DOCTOR" : "AWAITING_DENTIST", route);
-        return ResponseEntity.ok(Map.of("consultations", rows));
+        return ServiceResult.ok(Map.of("consultations", rows));
     }
-
-    @PostMapping("/specialist-queue/{visitId}/complete-doctor")
-    public ResponseEntity<?> completeDoctor(@PathVariable UUID visitId, @RequestBody Map<String,String> body) {
+    public ServiceResult<?> completeDoctor(UUID visitId, Map<String,String> body) {
         return completeSpecialist(visitId, body, "DOCTOR");
     }
-
-    @PostMapping("/specialist-queue/{visitId}/complete-dentist")
-    public ResponseEntity<?> completeDentist(@PathVariable UUID visitId, @RequestBody Map<String,Object> body) {
+    public ServiceResult<?> completeDentist(UUID visitId, Map<String,Object> body) {
         try {
             @SuppressWarnings("unchecked") List<Object> raw = (List<Object>) body.getOrDefault("teeth", List.of());
             List<Integer> teeth = new ArrayList<>();
             for (Object item : raw) { int n = Integer.parseInt(String.valueOf(item)); if (n < 1 || n > 32 || teeth.contains(n)) return bad("Tooth numbers must be unique values from 1 to 32."); teeth.add(n); }
             return transaction.execute(status -> {
-                Map<String,Object> visit = jdbc.queryForMap("SELECT id, status FROM clinical_visits WHERE id=? AND data_origin='REAL' AND routed_to='DENTIST'", visitId);
+                Map<String,Object> visit = repository.queryForMap("SELECT id, status FROM clinical_visits WHERE id=? AND data_origin='REAL' AND routed_to='DENTIST'", visitId);
                 if (!"AWAITING_DENTIST".equals(visit.get("status"))) return bad("This visit is no longer waiting for the dentist.");
                 UUID examId = UUID.randomUUID();
-                jdbc.update("INSERT INTO dental_examinations(id, visit_id, remarks, data_origin) VALUES (?, ?, ?, 'REAL')", examId, visitId, clean(String.valueOf(body.getOrDefault("remarks", ""))));
-                for (Integer tooth : teeth) jdbc.update("INSERT INTO tooth_findings(dental_examination_id, tooth_number, finding) VALUES (?, ?, 'MARKED')", examId, tooth);
-                jdbc.update("UPDATE clinical_visits SET status='COMPLETED', completed_at=now() WHERE id=?", visitId);
+                repository.update("INSERT INTO dental_examinations(id, visit_id, remarks, data_origin) VALUES (?, ?, ?, 'REAL')", examId, visitId, clean(String.valueOf(body.getOrDefault("remarks", ""))));
+                for (Integer tooth : teeth) repository.update("INSERT INTO tooth_findings(dental_examination_id, tooth_number, finding) VALUES (?, ?, 'MARKED')", examId, tooth);
+                repository.update("UPDATE clinical_visits SET status='COMPLETED', completed_at=now() WHERE id=?", visitId);
                 audit("DENTAL_EXAMINATION_COMPLETED", visitId, "Dental examination saved; teeth " + teeth);
-                return ResponseEntity.ok(Map.of("ok", true, "examinationId", examId.toString()));
+                return ServiceResult.ok(Map.of("ok", true, "examinationId", examId.toString()));
             });
         } catch (RuntimeException ex) { return bad("Could not save dental examination. Refresh the dentist queue and try again."); }
     }
 
-    private ResponseEntity<?> completeSpecialist(UUID visitId, Map<String,String> body, String role) {
+    private ServiceResult<?> completeSpecialist(UUID visitId, Map<String,String> body, String role) {
         String diagnosis = clean(body.get("diagnosis")), treatment = clean(body.get("treatmentManagement"));
         if (diagnosis.isEmpty()) return bad("Enter a diagnosis before completing the consultation.");
-        int changed = jdbc.update("UPDATE clinical_visits SET diagnosis=?, treatment=?, clinical_notes=concat_ws(E'\\n', NULLIF(clinical_notes,''), NULLIF(?,'')), " +
+        int changed = repository.update("UPDATE clinical_visits SET diagnosis=?, treatment=?, clinical_notes=concat_ws(E'\\n', NULLIF(clinical_notes,''), NULLIF(?,'')), " +
             "status='COMPLETED', completed_at=now() WHERE id=? AND routed_to=? AND status=? AND data_origin='REAL'",
             diagnosis, treatment, clean(body.get("remarks")), visitId, role, role.equals("DOCTOR") ? "AWAITING_DOCTOR" : "AWAITING_DENTIST");
         if (changed == 0) return bad("This visit is no longer waiting for this specialist.");
         audit(role + "_CONSULTATION_COMPLETED", visitId, "Specialist consultation completed");
-        return ResponseEntity.ok(Map.of("ok", true));
+        return ServiceResult.ok(Map.of("ok", true));
     }
 
     private List<ClinicRequestView> loadRequests(String status) {
-        List<ClinicRequestView> items = jdbc.query("""
+        List<ClinicRequestView> items = repository.query("""
             SELECT cr.id::text id, cr.tracking_code, p.visitor_type, p.full_name, p.identifier, p.course,
                    p.year_level, p.department, p.guest_relation, cr.service_type, cr.concern, cr.details,
                    cr.submitted_at, cr.decision_reason
@@ -226,7 +204,7 @@ public class ClinicWorkflowController {
         List<UUID> requestIds = items.stream().map(item -> UUID.fromString(item.id())).toList();
         Map<UUID,Map<String,String>> answersByRequest = new LinkedHashMap<>();
         String placeholders = String.join(",", Collections.nCopies(requestIds.size(), "?"));
-        jdbc.query("SELECT request_id, question_code, answer FROM request_health_answers WHERE request_id IN (" + placeholders + ")",
+        repository.query("SELECT request_id, question_code, answer FROM request_health_answers WHERE request_id IN (" + placeholders + ")",
             (RowCallbackHandler) rs -> answersByRequest.computeIfAbsent(rs.getObject("request_id", UUID.class), ignored -> new LinkedHashMap<>())
                 .put(rs.getString("question_code"), rs.getString("answer")), requestIds.toArray());
         return items.stream().map(item -> {
@@ -237,7 +215,7 @@ public class ClinicWorkflowController {
     }
 
     private ClinicRequestView findById(UUID id) {
-        return jdbc.queryForObject("""
+        return repository.queryForObject("""
             SELECT cr.id::text id, cr.tracking_code, p.visitor_type, p.full_name, p.identifier, p.course,
                    p.year_level, p.department, p.guest_relation, cr.service_type, cr.concern, cr.details,
                    cr.submitted_at, a.remarks
@@ -261,11 +239,19 @@ public class ClinicWorkflowController {
     }
 
     private void audit(String action, UUID id, String summary) {
-        jdbc.update("INSERT INTO audit_logs(action, entity_type, entity_id, summary) VALUES (?, 'CLINIC_WORKFLOW', ?, ?)", action, id, summary);
+        repository.update("INSERT INTO audit_logs(action, entity_type, entity_id, summary) VALUES (?, 'CLINIC_WORKFLOW', ?, ?)", action, id, summary);
     }
     private static BigDecimal decimal(String raw) { Matcher m = NUMBER.matcher(clean(raw)); return m.find() ? new BigDecimal(m.group()) : null; }
     private static Integer integer(String raw) { BigDecimal value = decimal(raw); return value == null ? null : value.intValue(); }
     private static String clean(String value) { return value == null ? "" : value.trim(); }
-    private static ResponseEntity<Map<String,String>> bad(String message) { return ResponseEntity.badRequest().body(Map.of("error", message)); }
+    private static ServiceResult<Map<String,String>> bad(String message) { return ServiceResult.badRequest(Map.of("error", message)); }
     private static final class QueueActionException extends RuntimeException { QueueActionException(String message) { super(message); } }
 }
+
+
+
+
+
+
+
+

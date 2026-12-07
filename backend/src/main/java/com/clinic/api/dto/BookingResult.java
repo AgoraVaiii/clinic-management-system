@@ -1,4 +1,4 @@
-package com.clinic.api;
+package com.clinic.api.dto;
 
 public record BookingResult(
     String externalRequestId,
@@ -9,3 +9,4 @@ public record BookingResult(
     String status,
     String submittedAt
 ) {}
+
