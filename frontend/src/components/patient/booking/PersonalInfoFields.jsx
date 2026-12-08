@@ -64,13 +64,21 @@ export default function PersonalInfoFields({ values, setField }) {
         )}
 
         {type === 'Guest' && (
-          <div className="field">
-            <label htmlFor="guestRelation">Relationship to School (optional)</label>
-            <select {...bind('guestRelation')}>
-              <option value="">Select relationship</option>
-              {RELATIONS.map((r) => <option key={r}>{r}</option>)}
-            </select>
-          </div>
+          <>
+            {values.hasVisitedClinic && (
+              <div className="field">
+                <label htmlFor="guestIdentifier">Permanent Guest ID *</label>
+                <input {...bind('guestIdentifier')} maxLength={40} required pattern="GST-[A-Za-z0-9-]+" placeholder="e.g. GST-000001" autoComplete="off" />
+              </div>
+            )}
+            <div className="field">
+              <label htmlFor="guestRelation">Relationship to School (optional)</label>
+              <select {...bind('guestRelation')}>
+                <option value="">Select relationship</option>
+                {RELATIONS.map((r) => <option key={r}>{r}</option>)}
+              </select>
+            </div>
+          </>
         )}
       </div>
     </>

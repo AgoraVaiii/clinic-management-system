@@ -313,14 +313,17 @@ export function findExistingPatient(form) {
  */
 export async function submitBooking(form) {
   const type = form.visitorType;
-  const student = type === 'Student', faculty = type === 'Faculty';
+  const student = type === 'Student', faculty = type === 'Faculty', guest = type === 'Guest';
   if (!text(form.name) || !text(form.concern) || !text(form.serviceType) ||
-      (student && !text(form.studentId)) || (faculty && !text(form.facultyId)))
+      (student && !text(form.studentId)) || (faculty && !text(form.facultyId)) ||
+      (guest && form.hasVisitedClinic && !text(form.guestIdentifier)))
     return fail('Please complete all required information.');
   if (student && !/^\d{2}-\d{4}-\d{3}$/.test(text(form.studentId)))
     return fail('Student ID must use the 2-4-3 digit format (for example, 22-1312-451).');
   if (typeof form.hasVisitedClinic !== 'boolean')
     return fail('Please confirm whether you have visited the clinic before.');
+  if (guest && form.hasVisitedClinic && !/^GST-[A-Za-z0-9-]+$/i.test(text(form.guestIdentifier)))
+    return fail('Enter a valid guest ID, for example GST-000001.');
   if (!text(form.emergencyRelation))
     return fail('Please provide the emergency contact relationship.');
 
@@ -337,6 +340,7 @@ export async function submitBooking(form) {
   const payload = {
     visitorType: type.toUpperCase(), name: text(form.name),
     studentId: student ? text(form.studentId) : '', facultyId: faculty ? text(form.facultyId) : '',
+    guestIdentifier: guest ? text(form.guestIdentifier).toUpperCase() : '',
     course: student ? text(form.course) : '', year: student ? text(form.year) : '',
     department: text(form.department), guestRelation: text(form.guestRelation),
     hasVisitedClinic: form.hasVisitedClinic, firstVisitProfile, healthAnswers,
