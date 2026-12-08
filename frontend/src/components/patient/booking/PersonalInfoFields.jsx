@@ -68,7 +68,7 @@ export default function PersonalInfoFields({ values, setField }) {
             {values.hasVisitedClinic && (
               <div className="field">
                 <label htmlFor="guestIdentifier">Permanent Guest ID *</label>
-                <input {...bind('guestIdentifier')} maxLength={40} required pattern="GST-[A-Za-z0-9-]+" placeholder="e.g. GST-000001" autoComplete="off" />
+                <input {...bind('guestIdentifier')} maxLength={40} required placeholder="Enter your existing guest ID" autoComplete="off" />
               </div>
             )}
             <div className="field">

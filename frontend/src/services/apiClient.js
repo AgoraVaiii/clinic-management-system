@@ -7,7 +7,7 @@
  */
 const SESSION_KEY = 'clinic_staff_session_v2';
 
-export const apiBase = () => import.meta.env.VITE_API_BASE_URL || 'https://testing-production-0073eb82.up.railway.app';
+export const apiBase = () => import.meta.env.VITE_API_BASE_URL || 'https://testing-production-ca686b34.up.railway.app';
 
 /** Returns the stored { token, expiresAt, user } or null. */
 export function readStoredSession() {

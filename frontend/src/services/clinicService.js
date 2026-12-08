@@ -322,8 +322,6 @@ export async function submitBooking(form) {
     return fail('Student ID must use the 2-4-3 digit format (for example, 22-1312-451).');
   if (typeof form.hasVisitedClinic !== 'boolean')
     return fail('Please confirm whether you have visited the clinic before.');
-  if (guest && form.hasVisitedClinic && !/^GST-[A-Za-z0-9-]+$/i.test(text(form.guestIdentifier)))
-    return fail('Enter a valid guest ID, for example GST-000001.');
   if (!text(form.emergencyRelation))
     return fail('Please provide the emergency contact relationship.');
 

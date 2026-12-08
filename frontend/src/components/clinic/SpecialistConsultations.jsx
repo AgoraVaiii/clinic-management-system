@@ -10,6 +10,9 @@ const Info = ({ label, value }) => (
   </div>
 );
 
+const patientIdentifier = (patient) =>
+  patient?.identifier || patient?.patientIdentifier || patient?.guestIdentifier || patient?.studentId || '';
+
 export default function SpecialistConsultations({
   role,
   providerName,
@@ -29,11 +32,17 @@ export default function SpecialistConsultations({
   const query = search.trim().toLowerCase();
   const consultations = state.consultations.filter((item) =>
     item.status === awaitingStatus &&
-    (!query || [item.name, item.studentId, item.serviceType].some((value) =>
+    (!query || [item.name, patientIdentifier(item), item.serviceType].some((value) =>
       String(value || '').toLowerCase().includes(query),
     )),
   );
   const selected = consultations.find((item) => item.id === selectedId);
+  const identifier = patientIdentifier(selected);
+  const applicantType = String(selected?.visitorType || '').trim();
+  const isGuest = applicantType.toLowerCase() === 'guest' || /^GST-/i.test(identifier);
+  const showStudentDetails = applicantType
+    ? applicantType.toLowerCase() === 'student'
+    : !isGuest && !/^FAC-/i.test(identifier);
   const record = selected
     ? state.medicalRecords.find((item) => String(item.id) === String(selected.recordId))
     : null;
@@ -63,7 +72,7 @@ export default function SpecialistConsultations({
                 onClick={() => onSelect(item.id)}
               >
                 <h3>{item.name}</h3>
-                <p>{item.studentId} · {item.serviceType || 'Clinic consultation'}</p>
+                <p>{patientIdentifier(item) || 'Patient ID not recorded'} · {item.serviceType || 'Clinic consultation'}</p>
                 <span className="status confirmed">Awaiting {isDentist ? 'dentist' : 'doctor'}</span>
               </button>
             )) : (
@@ -77,9 +86,14 @@ export default function SpecialistConsultations({
             <>
               <div className="info-grid">
                 <Info label="PATIENT NAME" value={selected.name} />
-                <Info label="PATIENT ID" value={selected.studentId} />
-                <Info label="PROGRAM" value={selected.course} />
-                <Info label="YEAR LEVEL" value={selected.year} />
+                <Info label={isGuest ? 'GUEST ID' : 'PATIENT ID'} value={identifier} />
+                {applicantType && <Info label="APPLICANT TYPE" value={applicantType} />}
+                {showStudentDetails && (
+                  <>
+                    <Info label="PROGRAM" value={selected.course} />
+                    <Info label="YEAR LEVEL" value={selected.year} />
+                  </>
+                )}
                 <Info label="SERVICE REQUESTED" value={selected.serviceType} />
                 <Info label="PURPOSE" value={record?.purpose || selected.concern} />
                 <Info label="DATE OF CONSULTATION" value={record?.date} />
