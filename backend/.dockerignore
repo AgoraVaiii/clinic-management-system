@@ -1,6 +1,0 @@
-target/
-.maven-cache/
-.env
-.env.*
-*.log
-.git/
