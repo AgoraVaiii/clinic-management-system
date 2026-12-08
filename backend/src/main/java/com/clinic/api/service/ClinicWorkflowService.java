@@ -466,7 +466,7 @@ public class ClinicWorkflowService {
         identifier,
         display,
         name,
-        identifier == null || identifier.isBlank() ? code : identifier,
+        identifier == null ? "" : identifier,
         course == null ? "" : course,
         year == null ? "" : year,
         department == null ? "" : department,
