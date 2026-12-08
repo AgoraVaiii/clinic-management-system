@@ -22,6 +22,13 @@ export default function BookingSuccess({ request, onViewStatus }) {
       <h3>Medical request submitted!</h3>
       <p>Your consultation request is <strong>Pending</strong> review. Save this referral code; you will need it to view your request status.</p>
       <div className="code-show">{code}</div>
+      {request.patientIdentifier && (
+        <>
+          <p>Permanent patient ID:</p>
+          <div className="code-show">{request.patientIdentifier}</div>
+          <p className="hint">Retain this guest ID for future visits and returning guest bookings.</p>
+        </>
+      )}
       <p>Request date: <strong>{new Date(request.submittedAt).toLocaleString()}</strong></p>
       <div className="actions" style={{ justifyContent: 'flex-start' }}>
         <button type="button" className="btn success-btn" onClick={handleCopy}>Copy Referral Code</button>

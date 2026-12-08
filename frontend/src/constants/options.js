@@ -60,7 +60,7 @@ const HEALTH_ANSWER_DEFAULTS = Object.fromEntries([
 /** Empty booking form values. */
 export const EMPTY_BOOKING = {
   visitorType: 'Student',
-  name: '', studentId: '', facultyId: '', guestRelation: '', department: '',
+  name: '', studentId: '', facultyId: '', guestIdentifier: '', guestRelation: '', department: '',
   course: '', year: '',
   hasVisitedClinic: false,
   emergencyRelation: '',
